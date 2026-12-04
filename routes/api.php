@@ -32,6 +32,7 @@ use App\Http\Controllers\Api\RetailEducationPlansController;
 use App\Http\Controllers\Api\RetailControlRecordsController;
 use App\Http\Controllers\Api\RetailComplaintsController;
 use App\Http\Controllers\Api\RetailPayrollController;
+use App\Http\Controllers\Api\RetailSalesResultsController;
 use App\Http\Controllers\Api\MeetingRoomController;
 
 /*
@@ -559,6 +560,13 @@ Route::middleware(['auth:sanctum', 'check.active.api'])->group(function () {
             Route::post('/{planId}/items', [RetailControlPlansController::class, 'createItem']);
             Route::put('/{planId}/items/{itemId}', [RetailControlPlansController::class, 'updateItem']);
             Route::delete('/{planId}/items/{itemId}', [RetailControlPlansController::class, 'deleteItem']);
+        });
+
+        // Ostvareni rezultati prodaje po referentima
+        Route::prefix('sales-results')->group(function () {
+            Route::get('/', [RetailSalesResultsController::class, 'index']);
+            Route::get('/days', [RetailSalesResultsController::class, 'days']);
+            Route::post('/upload', [RetailSalesResultsController::class, 'upload']);
         });
 
         // Ostvareni rezultati - obračun plata

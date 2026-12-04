@@ -2,7 +2,7 @@ import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useAuthStore } from '../../../store/authStore';
 import ControlPlansSection from '../components/ControlPlansTab';
 import RetailReports from '../components/RetailReports';
-import RetailPayrollResults from '../components/RetailPayrollResults';
+import SalesResultsPanel from '../components/SalesResultsPanel';
 
 import { useLocation } from 'react-router-dom';
 
@@ -202,7 +202,7 @@ const navItems: NavItem[] = [
 
   { key: 'evaluations', label: 'Evaluacije', icon: TrendingUp, description: 'Evaluacije zaposlenika' },
 
-  { key: 'results', label: 'Ostvareni Rezultati', icon: Award, description: 'Ostvareni rezultati i postignuća' },
+  { key: 'results', label: 'Rezultati i primanja', icon: Award, description: 'Ostvarenje plana i obračun primanja' },
 
 ];
 
@@ -5422,5 +5422,5 @@ function ControlRecordSigningTab({
 }
 
 function ResultsTab() {
-  return <RetailPayrollResults />;
+  return <SalesResultsPanel />;
 }

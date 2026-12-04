@@ -307,10 +307,23 @@ class RetailPayrollController extends Controller
             ->select('worker_key', DB::raw('COUNT(*) as rows_count'), DB::raw('GROUP_CONCAT(DISTINCT store_name SEPARATOR ", ") as stores'))
             ->groupBy('worker_key')->get()->keyBy('worker_key');
 
-        return response()->json(['data' => $links->map(function ($l) use ($stats) {
+        $salesStats = Schema::hasTable('retail_sales_rows')
+            ? DB::table('retail_sales_rows')
+                ->select('worker_key', DB::raw('COUNT(*) as rows_count'), DB::raw('GROUP_CONCAT(DISTINCT store_name SEPARATOR ", ") as stores'))
+                ->groupBy('worker_key')->get()->keyBy('worker_key')
+            : collect();
+
+        return response()->json(['data' => $links->map(function ($l) use ($stats, $salesStats) {
             $s = $stats->get($l->worker_key);
-            $l->rows_count = $s->rows_count ?? 0;
-            $l->stores = $s->stores ?? '';
+            $sale = $salesStats->get($l->worker_key);
+            $l->rows_count = (int) ($s->rows_count ?? 0) + (int) ($sale->rows_count ?? 0);
+            $stores = collect(explode(', ', (string) ($s->stores ?? '')))
+                ->merge(explode(', ', (string) ($sale->stores ?? '')))
+                ->map(fn ($name) => trim($name))
+                ->filter()
+                ->unique()
+                ->implode(', ');
+            $l->stores = $stores;
 
             return $l;
         })]);
