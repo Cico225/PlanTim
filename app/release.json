@@ -1,8 +1,9 @@
 {
-    "version": "1.2.40",
-    "version_name": "Release 2026-12-04",
-    "release_notes": "Pregled rezultata",
+    "version": "1.2.41",
+    "version_name": "Release 2026-12-07",
+    "release_notes": "DOrada backup-a.",
     "changelog": [
+        "DOrada backup-a.",
         "Pregled rezultata",
         "DOrada modula HR",
         "ucitavanje zabrana dorada...",
@@ -21,7 +22,6 @@
         "HR dorada dio Zaposlenici",
         "dorada modula HR",
         "DOrada formata datuma",
-        "DOrada modula ovlaštenja",
-        "postavljanje recaptca"
+        "DOrada modula ovlaštenja"
     ]
 }

@@ -728,24 +728,38 @@ class PlanTimBackupService
         $paths = [
             'C:\\xampp\\mysql\\bin\\mysqldump.exe',
             'C:\\Program Files\\xampp\\mysql\\bin\\mysqldump.exe',
-            'mysqldump.exe',
-            'mysqldump',
+            '/usr/bin/mariadb-dump',
+            '/usr/bin/mysqldump',
+            '/usr/local/bin/mysqldump',
         ];
 
         foreach ($paths as $path) {
-            if (file_exists($path)) {
+            if (@is_file($path)) {
                 return $this->mysqldumpPath = $path;
             }
         }
 
-        if (strtoupper(substr(PHP_OS, 0, 3)) === 'WIN') {
-            $which = shell_exec('where mysqldump.exe 2>nul');
+        if (! function_exists('shell_exec')) {
+            return null;
+        }
+
+        $disabled = array_map('trim', explode(',', (string) ini_get('disable_functions')));
+        if (in_array('shell_exec', $disabled, true)) {
+            return null;
+        }
+
+        try {
+            $which = strtoupper(substr(PHP_OS, 0, 3)) === 'WIN'
+                ? @shell_exec('where mysqldump.exe 2>nul')
+                : @shell_exec('command -v mariadb-dump 2>/dev/null || command -v mysqldump 2>/dev/null');
             if ($which) {
-                $path = trim(str_replace("\n", '', $which));
-                if ($path !== '' && file_exists($path)) {
+                $path = trim(strtok($which, "\r\n"));
+                if ($path !== '' && @is_file($path)) {
                     return $this->mysqldumpPath = $path;
                 }
             }
+        } catch (\Throwable $e) {
+            Log::warning('mysqldump lookup failed: '.$e->getMessage());
         }
 
         return null;

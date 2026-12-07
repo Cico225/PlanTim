@@ -19,62 +19,100 @@ class DatabaseBackupController extends Controller
 
     public function __construct()
     {
-        // SQL backup folder u korijenu projekta (backups/)
         $this->backupDir = base_path('backups');
+        $this->mysqlPath = null;
+        $this->mysqldumpPath = null;
 
-        if (! File::exists($this->backupDir)) {
-            File::makeDirectory($this->backupDir, 0755, true);
+        try {
+            $this->ensureBackupDir();
+            $this->mysqlPath = $this->detectMysqlPath('mysql');
+            $this->mysqldumpPath = $this->detectMysqlPath('mysqldump');
+        } catch (\Throwable $e) {
+            Log::error('Backup init failed: '.$e->getMessage());
+        }
+    }
+
+    private function ensureBackupDir(): void
+    {
+        if (is_dir($this->backupDir)) {
+            return;
         }
 
-        // Detect MySQL paths (Windows XAMPP)
-        $this->mysqlPath = $this->detectMysqlPath('mysql.exe');
-        $this->mysqldumpPath = $this->detectMysqlPath('mysqldump.exe');
+        if (! @mkdir($this->backupDir, 0755, true) && ! is_dir($this->backupDir)) {
+            throw new \RuntimeException('Backup folder nije moguće kreirati: '.$this->backupDir);
+        }
+    }
+
+    private function canUseFunction(string $name): bool
+    {
+        if (! function_exists($name)) {
+            return false;
+        }
+
+        $disabled = array_map('trim', explode(',', (string) ini_get('disable_functions')));
+
+        return ! in_array($name, $disabled, true);
     }
 
     /**
-     * Detect MySQL executable path
+     * Detect MySQL client. Windows XAMPP and Linux (mysqldump / mariadb-dump).
      */
     private function detectMysqlPath($executable)
     {
-        // Common XAMPP paths
-        $paths = [
-            'C:\\xampp\\mysql\\bin\\' . $executable,
-            'C:\\Program Files\\xampp\\mysql\\bin\\' . $executable,
-            'C:\\wamp\\bin\\mysql\\mysql8.0.31\\bin\\' . $executable,
-            $executable, // Try system PATH
+        $base = str_ends_with(strtolower($executable), '.exe')
+            ? substr($executable, 0, -4)
+            : $executable;
+
+        $names = array_values(array_unique([
+            $base,
+            $base.'.exe',
+            $base === 'mysqldump' ? 'mariadb-dump' : null,
+            $base === 'mysql' ? 'mariadb' : null,
+        ]));
+
+        $dirs = [
+            'C:\\xampp\\mysql\\bin\\',
+            'C:\\Program Files\\xampp\\mysql\\bin\\',
+            '/usr/bin/',
+            '/usr/local/bin/',
+            '/bin/',
         ];
 
-        foreach ($paths as $path) {
-            if (file_exists($path)) {
-                return $path;
+        foreach ($dirs as $dir) {
+            foreach ($names as $name) {
+                if ($name === null) {
+                    continue;
+                }
+                $path = $dir.$name;
+                if (@is_file($path)) {
+                    return $path;
+                }
             }
         }
 
-        // Fallback: try to find in PATH (Windows)
-        if (strtoupper(substr(PHP_OS, 0, 3)) === 'WIN') {
-            try {
-                $which = shell_exec("where $executable 2>nul");
-                if ($which) {
-                    $path = trim(str_replace("\n", "", $which));
-                    if (file_exists($path)) {
-                        return $path;
-                    }
-                }
-            } catch (\Exception $e) {
-                Log::warning("Error finding $executable in PATH", ['error' => $e->getMessage()]);
+        if (! $this->canUseFunction('shell_exec')) {
+            return null;
+        }
+
+        $isWin = strtoupper(substr(PHP_OS, 0, 3)) === 'WIN';
+
+        foreach ($names as $name) {
+            if ($name === null) {
+                continue;
             }
-        } else {
-            // Unix/Linux
             try {
-                $which = shell_exec("which $executable 2>/dev/null");
-                if ($which) {
-                    $path = trim($which);
-                    if (file_exists($path)) {
-                        return $path;
-                    }
+                $which = $isWin
+                    ? @shell_exec('where '.escapeshellarg($name).' 2>nul')
+                    : @shell_exec('command -v '.escapeshellarg($name).' 2>/dev/null');
+                if (! $which) {
+                    continue;
                 }
-            } catch (\Exception $e) {
-                Log::warning("Error finding $executable in PATH", ['error' => $e->getMessage()]);
+                $path = trim(strtok($which, "\r\n"));
+                if ($path !== '' && @is_file($path)) {
+                    return $path;
+                }
+            } catch (\Throwable $e) {
+                Log::warning("Error finding $name", ['error' => $e->getMessage()]);
             }
         }
 
@@ -126,12 +164,12 @@ class DatabaseBackupController extends Controller
                 'backups' => $backups,
                 'backup_dir' => $this->backupDir,
             ]);
-        } catch (\Exception $e) {
+        } catch (\Throwable $e) {
             Log::error('Error listing backups: ' . $e->getMessage());
             return response()->json([
-                'error' => 'Greška pri učitavanju backup fajlova',
-                'message' => $e->getMessage(),
-            ], 500);
+                'backups' => [],
+                'backup_dir' => $this->backupDir,
+            ]);
         }
     }
 
@@ -152,7 +190,7 @@ class DatabaseBackupController extends Controller
                 
                 return response()->json([
                     'error' => 'mysqldump nije pronađen',
-                    'message' => 'mysqldump.exe nije pronađen. Proverite da li je MySQL instaliran i da li je mysqldump.exe dostupan u C:\\xampp\\mysql\\bin\\ ili u sistem PATH-u.',
+                    'message' => 'Alat za backup baze nije pronađen na ovom serveru (mysqldump ili mariadb-dump).',
                     'debug' => [
                         'mysql_path' => $this->mysqlPath,
                         'mysqldump_path' => $this->mysqldumpPath,
@@ -706,12 +744,17 @@ class DatabaseBackupController extends Controller
                 'mysql_path' => $this->mysqlPath,
                 'mysqldump_path' => $this->mysqldumpPath,
             ]);
-        } catch (\Exception $e) {
+        } catch (\Throwable $e) {
             Log::error('Error getting backup stats: ' . $e->getMessage());
             return response()->json([
-                'error' => 'Greška pri učitavanju statistika',
-                'message' => $e->getMessage(),
-            ], 500);
+                'total_backups' => 0,
+                'total_size' => 0,
+                'total_size_formatted' => '0 B',
+                'backup_dir' => $this->backupDir,
+                'backup_dir_exists' => is_dir($this->backupDir),
+                'mysql_path' => $this->mysqlPath,
+                'mysqldump_path' => $this->mysqldumpPath,
+            ]);
         }
     }
 
@@ -739,13 +782,27 @@ class DatabaseBackupController extends Controller
                 'settings' => $backupService->getSettings(),
                 'runs_available' => $backupService->tableExists(),
             ]);
-        } catch (\Exception $e) {
+        } catch (\Throwable $e) {
             Log::error('Error getting backup settings: '.$e->getMessage());
 
             return response()->json([
-                'error' => 'Greška pri učitavanju postavki backupa',
-                'message' => $e->getMessage(),
-            ], 500);
+                'settings' => [
+                    'auto_enabled' => false,
+                    'schedule_frequency' => 'daily',
+                    'schedule_time' => '02:00',
+                    'schedule_day' => 1,
+                    'destination_path' => '',
+                    'notify_emails' => '',
+                    'keep_destination_count' => 10,
+                    'scheduler' => [
+                        'mode' => 'disabled',
+                        'message' => 'Postavke backupa trenutno nisu dostupne.',
+                        'task_registered' => false,
+                    ],
+                    'last_run' => null,
+                ],
+                'runs_available' => false,
+            ]);
         }
     }
 
@@ -802,13 +859,12 @@ class DatabaseBackupController extends Controller
             return response()->json([
                 'runs' => $backupService->listRuns(),
             ]);
-        } catch (\Exception $e) {
+        } catch (\Throwable $e) {
             Log::error('Error listing backup runs: '.$e->getMessage());
 
             return response()->json([
-                'error' => 'Greška pri učitavanju historije backupa',
-                'message' => $e->getMessage(),
-            ], 500);
+                'runs' => [],
+            ]);
         }
     }
 
