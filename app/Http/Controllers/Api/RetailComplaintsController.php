@@ -18,6 +18,10 @@ class RetailComplaintsController extends Controller
 
     private const MODULE_NAME = 'planika.maloprodaja.reklamacije';
 
+    private const MODULE_STORE = 'planika.maloprodaja.reklamacije.prodavnica';
+
+    private const MODULE_OFFICE = 'planika.maloprodaja.reklamacije.direkcija';
+
     private function isAdmin($user): bool
     {
         return ModulePermissionHelper::isAdmin($user);
@@ -27,9 +31,13 @@ class RetailComplaintsController extends Controller
     {
         return ModulePermissionHelper::allows(
             $user,
-            self::MODULE_NAME,
+            self::MODULE_OFFICE,
             'review',
             'planika.maloprodaja.complaints.review'
+        ) || ModulePermissionHelper::allows(
+            $user,
+            self::MODULE_NAME,
+            'review'
         );
     }
 
@@ -37,9 +45,13 @@ class RetailComplaintsController extends Controller
     {
         return ModulePermissionHelper::allows(
             $user,
-            self::MODULE_NAME,
+            self::MODULE_OFFICE,
             'view_all',
             'planika.maloprodaja.complaints.view_all'
+        ) || ModulePermissionHelper::allows(
+            $user,
+            self::MODULE_NAME,
+            'view_all'
         );
     }
 
@@ -47,16 +59,29 @@ class RetailComplaintsController extends Controller
     {
         return ModulePermissionHelper::allows(
             $user,
-            self::MODULE_NAME,
+            self::MODULE_STORE,
             'create',
             'planika.maloprodaja.complaints.create'
+        ) || ModulePermissionHelper::allows(
+            $user,
+            self::MODULE_NAME,
+            'create'
         );
+    }
+
+    private function canViewOwn($user): bool
+    {
+        return ModulePermissionHelper::allows($user, self::MODULE_STORE, 'view_own')
+            || ModulePermissionHelper::allows($user, self::MODULE_NAME, 'view_own');
     }
 
     private function canAccessModule($user): bool
     {
         return ModulePermissionHelper::hasModuleAccess($user, self::MODULE_NAME)
+            || ModulePermissionHelper::hasModuleAccess($user, self::MODULE_STORE)
+            || ModulePermissionHelper::hasModuleAccess($user, self::MODULE_OFFICE)
             || $this->canCreate($user)
+            || $this->canViewOwn($user)
             || $this->canReview($user)
             || $this->canViewAll($user);
     }
@@ -157,8 +182,7 @@ class RetailComplaintsController extends Controller
 
     private function optimizeWithGd(UploadedFile $file): array
     {
-        $maxWidth = 1920;
-        $quality = 82;
+        $maxEdge = 1280;
         $content = file_get_contents($file->getRealPath());
         $image = @imagecreatefromstring($content);
 
@@ -166,13 +190,20 @@ class RetailComplaintsController extends Controller
             throw new \RuntimeException('Neispravna slika.');
         }
 
+        $image = $this->orientImage($image, $file->getRealPath());
+
         $width = imagesx($image);
         $height = imagesy($image);
+        $longest = max($width, $height);
 
-        if ($width > $maxWidth) {
-            $newHeight = (int) round($height * ($maxWidth / $width));
-            $resized = imagecreatetruecolor($maxWidth, $newHeight);
-            imagecopyresampled($resized, $image, 0, 0, 0, 0, $maxWidth, $newHeight, $width, $height);
+        if ($longest > $maxEdge) {
+            $scale = $maxEdge / $longest;
+            $newWidth = max(1, (int) round($width * $scale));
+            $newHeight = max(1, (int) round($height * $scale));
+            $resized = imagecreatetruecolor($newWidth, $newHeight);
+            $white = imagecolorallocate($resized, 255, 255, 255);
+            imagefilledrectangle($resized, 0, 0, $newWidth, $newHeight, $white);
+            imagecopyresampled($resized, $image, 0, 0, 0, 0, $newWidth, $newHeight, $width, $height);
             imagedestroy($image);
             $image = $resized;
         }
@@ -186,13 +217,48 @@ class RetailComplaintsController extends Controller
         }
 
         $fullPath = Storage::disk('public')->path($relativePath);
+        $quality = 72;
         imagejpeg($image, $fullPath, $quality);
+
+        while (filesize($fullPath) > 450000 && $quality > 50) {
+            $quality -= 8;
+            imagejpeg($image, $fullPath, $quality);
+        }
+
         imagedestroy($image);
 
         return [
             'path' => $relativePath,
             'size' => filesize($fullPath),
         ];
+    }
+
+    private function orientImage($image, string $path)
+    {
+        if (!function_exists('exif_read_data')) {
+            return $image;
+        }
+
+        $exif = @exif_read_data($path);
+        $orientation = (int) ($exif['Orientation'] ?? 1);
+        $angle = match ($orientation) {
+            3 => 180,
+            6 => -90,
+            8 => 90,
+            default => 0,
+        };
+
+        if ($angle === 0) {
+            return $image;
+        }
+
+        $rotated = imagerotate($image, $angle, 0);
+        if ($rotated) {
+            imagedestroy($image);
+            return $rotated;
+        }
+
+        return $image;
     }
 
     private function deletePhotoFile(?string $path): void
@@ -211,10 +277,11 @@ class RetailComplaintsController extends Controller
         }
 
         $storeId = $this->getEmployeeStoreId($user);
-        $requiresStoreSelection = $this->canViewAll($user) && !$storeId;
+        $canViewAll = $this->canViewAll($user);
+        $requiresStoreSelection = $canViewAll && !$storeId;
         $stores = [];
 
-        if ($requiresStoreSelection) {
+        if ($canViewAll || $requiresStoreSelection) {
             $stores = DB::table('hrm_stores')
                 ->where('is_active', true)
                 ->orderBy('name')
@@ -224,7 +291,9 @@ class RetailComplaintsController extends Controller
         return response()->json([
             'can_create' => $this->canCreate($user),
             'can_review' => $this->canReview($user),
-            'can_view_all' => $this->canViewAll($user),
+            'can_view_all' => $canViewAll,
+            'can_store' => $this->canCreate($user) || $this->canViewOwn($user),
+            'can_office' => $this->canReview($user) || $canViewAll,
             'store_id' => $storeId,
             'requires_store_selection' => $requiresStoreSelection,
             'stores' => $stores,
@@ -244,24 +313,24 @@ class RetailComplaintsController extends Controller
 
         $query = DB::table('planika_maloprodaja_complaints as c')
             ->leftJoin('hrm_stores as s', 's.id', '=', 'c.store_id')
-            ->leftJoin('users as u', 'u.id', '=', 'c.created_by')
             ->select(
-                'c.*',
-                's.name as store_name',
-                'u.name as created_by_name'
-            )
-            ->orderByDesc('c.created_at');
+                'c.id',
+                'c.complaint_number',
+                'c.store_id',
+                'c.customer_name',
+                'c.article_code',
+                'c.status',
+                'c.submitted_at',
+                'c.created_at',
+                's.name as store_name'
+            );
 
         if (!$this->canViewAll($user)) {
             $storeId = $this->getEmployeeStoreId($user);
             if (!$storeId) {
-                return response()->json([]);
+                return response()->json($this->emptyComplaintPage());
             }
             $query->where('c.store_id', $storeId);
-        }
-
-        if ($request->filled('status')) {
-            $query->where('c.status', $request->status);
         }
 
         if ($request->boolean('for_review') && $this->canReview($user)) {
@@ -272,7 +341,11 @@ class RetailComplaintsController extends Controller
         }
 
         if ($request->filled('store_id') && $this->canViewAll($user)) {
-            $query->where('c.store_id', $request->store_id);
+            $query->where('c.store_id', (int) $request->store_id);
+        }
+
+        if ($request->filled('year') && $request->year !== 'all') {
+            $query->whereYear('c.created_at', (int) $request->year);
         }
 
         if ($request->filled('search')) {
@@ -281,13 +354,57 @@ class RetailComplaintsController extends Controller
                 $q->where('c.complaint_number', 'like', $search)
                     ->orWhere('c.customer_name', 'like', $search)
                     ->orWhere('c.article_code', 'like', $search)
-                    ->orWhere('c.receipt_number', 'like', $search);
+                    ->orWhere('c.receipt_number', 'like', $search)
+                    ->orWhere('s.name', 'like', $search);
             });
         }
 
-        $complaints = $query->get()->map(fn ($row) => $this->formatComplaint($row));
+        $countRows = (clone $query)
+            ->select('c.status as status', DB::raw('COUNT(*) as total'))
+            ->groupBy('c.status')
+            ->pluck('total', 'status');
 
-        return response()->json($complaints);
+        $counts = [
+            'all' => (int) $countRows->sum(),
+            'zaprimljena' => (int) ($countRows['zaprimljena'] ?? 0),
+            'odobrena' => (int) ($countRows['odobrena'] ?? 0),
+            'odbijena' => (int) ($countRows['odbijena'] ?? 0),
+        ];
+
+        if ($request->filled('status') && $request->status !== 'all') {
+            $query->where('c.status', $request->status);
+        }
+
+        $perPage = min(80, max(20, (int) $request->input('per_page', 40)));
+        $page = max(1, (int) $request->input('page', 1));
+        $total = (clone $query)->count();
+        $lastPage = max(1, (int) ceil($total / $perPage));
+        $page = min($page, $lastPage);
+
+        $complaints = $query
+            ->orderByDesc('c.created_at')
+            ->forPage($page, $perPage)
+            ->get();
+
+        return response()->json([
+            'data' => $complaints,
+            'counts' => $counts,
+            'meta' => [
+                'current_page' => $page,
+                'last_page' => $lastPage,
+                'per_page' => $perPage,
+                'total' => $total,
+            ],
+        ]);
+    }
+
+    private function emptyComplaintPage(): array
+    {
+        return [
+            'data' => [],
+            'counts' => ['all' => 0, 'zaprimljena' => 0, 'odobrena' => 0, 'odbijena' => 0],
+            'meta' => ['current_page' => 1, 'last_page' => 1, 'per_page' => 40, 'total' => 0],
+        ];
     }
 
     public function show(Request $request, $id)

@@ -1,8 +1,8 @@
 import { useRef, useState } from 'react';
 import { FiCamera, FiCheck, FiImage } from 'react-icons/fi';
 
-const MAX_IMAGE_DIMENSION = 1600;
-const JPEG_QUALITY = 0.78;
+const MAX_IMAGE_DIMENSION = 1280;
+const JPEG_QUALITY = 0.7;
 
 function loadImageFromFile(file: File): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
@@ -39,17 +39,25 @@ async function optimizeImageFile(file: File): Promise<File> {
 
   const context = canvas.getContext('2d');
   if (!context) {
-    return file;
+    throw new Error('Slika nije smanjena');
   }
 
   context.drawImage(image, 0, 0, targetWidth, targetHeight);
 
-  const blob = await new Promise<Blob | null>((resolve) => {
-    canvas.toBlob(resolve, 'image/jpeg', JPEG_QUALITY);
+  let quality = JPEG_QUALITY;
+  let blob = await new Promise<Blob | null>((resolve) => {
+    canvas.toBlob(resolve, 'image/jpeg', quality);
   });
 
+  while (blob && blob.size > 420000 && quality > 0.45) {
+    quality -= 0.08;
+    blob = await new Promise<Blob | null>((resolve) => {
+      canvas.toBlob(resolve, 'image/jpeg', quality);
+    });
+  }
+
   if (!blob) {
-    return file;
+    throw new Error('Slika nije smanjena');
   }
 
   const optimizedName = file.name.replace(/\.[^.]+$/, '') || `complaint-${Date.now()}`;

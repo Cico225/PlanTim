@@ -43,9 +43,27 @@ export interface ComplaintCapabilities {
   can_create: boolean;
   can_review: boolean;
   can_view_all: boolean;
+  can_store?: boolean;
+  can_office?: boolean;
   store_id: number | null;
   requires_store_selection?: boolean;
   stores?: Array<{ id: number; name: string }>;
+}
+
+export interface ComplaintListResponse {
+  data: RetailComplaint[];
+  counts: {
+    all: number;
+    zaprimljena: number;
+    odobrena: number;
+    odbijena: number;
+  };
+  meta: {
+    current_page: number;
+    last_page: number;
+    per_page: number;
+    total: number;
+  };
 }
 
 export interface CreateComplaintPayload {

@@ -1,6 +1,7 @@
 import { apiService } from '@/services/api';
 import type {
   ComplaintCapabilities,
+  ComplaintListResponse,
   ComplaintReviewAction,
   CreateComplaintPayload,
   RetailComplaint,
@@ -13,7 +14,15 @@ export const retailComplaintsService = {
     return apiService.get(`${BASE}/capabilities`);
   },
 
-  list(params?: { status?: string; store_id?: number; search?: string; for_review?: boolean }): Promise<RetailComplaint[]> {
+  list(params?: {
+    status?: string;
+    store_id?: number;
+    search?: string;
+    for_review?: boolean;
+    page?: number;
+    per_page?: number;
+    year?: string | number;
+  }): Promise<ComplaintListResponse> {
     return apiService.get(BASE, params);
   },
 
