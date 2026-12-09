@@ -113,7 +113,7 @@ class PlanikaModuleRegistry
                 'name' => 'planika.finance.ugovori',
                 'parent_name' => 'planika.finance',
                 'display_name' => 'Spiskovi aktivnih ugovora',
-                'description' => 'Firme sa potpisanim ugovorom, spiskovi uposlenika i uvoz Excel-a',
+                'description' => 'Firme sa potpisanim ugovorom i PDF spiskovi',
                 'icon' => 'FiFileText',
                 'route' => '/planika/finance/ugovori',
                 'available_permissions' => ['view', 'manage', 'import'],

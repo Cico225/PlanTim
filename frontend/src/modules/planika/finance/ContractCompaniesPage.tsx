@@ -23,25 +23,24 @@ function formatBytes(bytes?: number | null): string {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
+function isPdfFile(file: File): boolean {
+  return file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf');
+}
+
 export default function ContractCompaniesPage() {
   const [capabilities, setCapabilities] = useState<ContractCompaniesCapabilities | null>(null);
   const canManage = capabilities?.can_manage ?? false;
-  const canImport = capabilities?.can_import ?? false;
-  const canAdminister = canManage || canImport;
+  const canAdd = capabilities?.can_import ?? false;
   const [loading, setLoading] = useState(true);
   const [companies, setCompanies] = useState<ContractCompany[]>([]);
   const [cities, setCities] = useState<string[]>([]);
   const [search, setSearch] = useState('');
   const [cityFilter, setCityFilter] = useState('');
-  const [activeTab, setActiveTab] = useState<'pregled' | 'administracija'>('pregled');
   const [showForm, setShowForm] = useState(false);
-  const [showExcel, setShowExcel] = useState(false);
   const [editing, setEditing] = useState<ContractCompany | null>(null);
   const [form, setForm] = useState<ContractCompanyFormData>(emptyForm);
+  const [formPdf, setFormPdf] = useState<File | null>(null);
   const [saving, setSaving] = useState(false);
-  const [excelFile, setExcelFile] = useState<File | null>(null);
-  const [uploadingExcel, setUploadingExcel] = useState(false);
-  const [excelProgress, setExcelProgress] = useState(0);
   const [selected, setSelected] = useState<ContractCompany | null>(null);
   const [previewListId, setPreviewListId] = useState<number | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
@@ -94,6 +93,7 @@ export default function ContractCompaniesPage() {
     const loadPdfPreview = async () => {
       try {
         setPreviewLoading(true);
+        setPreviewUrl(null);
         const token = localStorage.getItem('token');
         const response = await fetch(contractCompaniesService.employeeListUrl(selected.id, activeList.id), {
           headers: token ? { Authorization: `Bearer ${token}` } : {},
@@ -104,11 +104,15 @@ export default function ContractCompaniesPage() {
         }
 
         const blob = await response.blob();
-        objectUrl = URL.createObjectURL(blob);
+        const nextUrl = URL.createObjectURL(blob);
+        objectUrl = nextUrl;
 
-        if (!cancelled) {
-          setPreviewUrl(objectUrl);
+        if (cancelled) {
+          URL.revokeObjectURL(nextUrl);
+          return;
         }
+
+        setPreviewUrl(nextUrl);
       } catch {
         if (!cancelled) {
           setPreviewUrl(null);
@@ -136,6 +140,7 @@ export default function ContractCompaniesPage() {
   const openCreate = () => {
     setEditing(null);
     setForm(emptyForm);
+    setFormPdf(null);
     setShowForm(true);
   };
 
@@ -157,19 +162,43 @@ export default function ContractCompaniesPage() {
       return;
     }
 
+    if (!editing && formPdf && !isPdfFile(formPdf)) {
+      toast.error('Spisak firme mora biti PDF dokument');
+      return;
+    }
+
     setSaving(true);
     try {
       if (editing) {
         await contractCompaniesService.update(editing.id, form);
         toast.success('Firma je ažurirana');
+        setShowForm(false);
+        setEditing(null);
+        setForm(emptyForm);
+        setFormPdf(null);
+        await loadData();
       } else {
-        await contractCompaniesService.create(form);
-        toast.success('Firma je dodana');
+        const created = await contractCompaniesService.create(form);
+        let company = created;
+        if (formPdf) {
+          const res = await contractCompaniesService.uploadEmployeeList(created.id, formPdf);
+          company = res.company;
+          toast.success('Firma i PDF spisak su dodani');
+        } else {
+          toast.success('Firma je dodana');
+        }
+        setShowForm(false);
+        setEditing(null);
+        setForm(emptyForm);
+        setFormPdf(null);
+        await loadData();
+        setSelected(company);
+        setPreviewListId(company.employee_lists?.[0]?.id ?? null);
+        setPreviewUrl(null);
+        setPreviewZoom(1);
+        setListTitle('');
+        setListFile(null);
       }
-      setShowForm(false);
-      setEditing(null);
-      setForm(emptyForm);
-      await loadData();
     } catch {
       // toast handled by api interceptor
     } finally {
@@ -189,30 +218,6 @@ export default function ContractCompaniesPage() {
     }
   };
 
-  const handleExcelUpload = async () => {
-    if (!excelFile) {
-      toast.error('Odaberite Excel fajl');
-      return;
-    }
-    setUploadingExcel(true);
-    setExcelProgress(0);
-    try {
-      const res = await contractCompaniesService.uploadExcel(excelFile, setExcelProgress);
-      toast.success(
-        `Uvezeno: ${res.success_count}, ažurirano: ${res.updated_count}, grešaka: ${res.error_count}`
-      );
-      if (res.error_count === 0) {
-        setExcelFile(null);
-        setShowExcel(false);
-      }
-      await loadData();
-    } catch {
-      // handled
-    } finally {
-      setUploadingExcel(false);
-    }
-  };
-
   const openDetail = async (company: ContractCompany) => {
     try {
       const full = await contractCompaniesService.get(company.id);
@@ -229,7 +234,11 @@ export default function ContractCompaniesPage() {
 
   const handleListUpload = async () => {
     if (!selected || !listFile) {
-      toast.error('Odaberite sliku ili PDF dokument');
+      toast.error('Odaberite PDF spisak');
+      return;
+    }
+    if (!isPdfFile(listFile)) {
+      toast.error('Spisak firme mora biti PDF dokument');
       return;
     }
     setUploadingList(true);
@@ -240,9 +249,12 @@ export default function ContractCompaniesPage() {
         listTitle.trim() || undefined
       );
       setSelected(res.company);
+      setPreviewListId(res.company.employee_lists?.[0]?.id ?? null);
+      setPreviewUrl(null);
+      setPreviewZoom(1);
       setListFile(null);
       setListTitle('');
-      toast.success('Spisak uposlenika je učitan');
+      toast.success('PDF spisak je učitan');
       await loadData();
     } catch {
       // handled
@@ -266,33 +278,6 @@ export default function ContractCompaniesPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap gap-2">
-        <button
-          type="button"
-          onClick={() => setActiveTab('pregled')}
-          className={`rounded-xl px-4 py-2.5 text-sm font-medium transition ${
-            activeTab === 'pregled'
-              ? 'bg-sky-600 text-white shadow-sm'
-              : 'border border-gray-200 bg-white text-gray-700 dark:border-dark-600 dark:bg-dark-800 dark:text-gray-300'
-          }`}
-        >
-          Pregled firmi i spiskova
-        </button>
-        {canAdminister && (
-          <button
-            type="button"
-            onClick={() => setActiveTab('administracija')}
-            className={`rounded-xl px-4 py-2.5 text-sm font-medium transition ${
-              activeTab === 'administracija'
-                ? 'bg-sky-600 text-white shadow-sm'
-                : 'border border-gray-200 bg-white text-gray-700 dark:border-dark-600 dark:bg-dark-800 dark:text-gray-300'
-            }`}
-          >
-            Administracija
-          </button>
-        )}
-      </div>
-
       <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
         <form
           onSubmit={(e) => {
@@ -330,69 +315,21 @@ export default function ContractCompaniesPage() {
           </button>
         </form>
 
-        {canAdminister && activeTab === 'administracija' && (
-          <div className="flex flex-wrap gap-2">
-            {canImport && (
-              <button
-                type="button"
-                onClick={() => setShowExcel((v) => !v)}
-                className="inline-flex items-center gap-2 rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm font-medium dark:border-dark-600 dark:bg-dark-800"
-              >
-                <FiUpload size={16} />
-                Uvoz Excel
-              </button>
-            )}
-            <button
-              type="button"
-              onClick={openCreate}
-              className="inline-flex items-center gap-2 rounded-xl bg-sky-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-sky-700"
-            >
-              <FiPlus size={16} />
-              Nova firma
-            </button>
-          </div>
+        {canAdd && (
+          <button
+            type="button"
+            onClick={openCreate}
+            className="inline-flex items-center gap-2 rounded-xl bg-sky-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-sky-700"
+          >
+            <FiPlus size={16} />
+            Nova firma
+          </button>
         )}
       </div>
 
-      {!canAdminister && (
+      {!canAdd && capabilities && (
         <div className="rounded-2xl border border-sky-100 bg-sky-50/70 px-4 py-3 text-sm text-sky-800 dark:border-sky-900/40 dark:bg-sky-900/10 dark:text-sky-200">
-          Dostupan vam je pregled firmi i spiskova. Unos i izmjene su dostupni samo korisnicima sa administrativnom dozvolom.
-        </div>
-      )}
-
-      {canImport && activeTab === 'administracija' && showExcel && (
-        <div className="card space-y-4 p-5">
-          <div className="flex items-start justify-between gap-3">
-            <div>
-              <h3 className="font-semibold text-gray-900 dark:text-white">Uvoz firmi iz Excel-a</h3>
-              <p className="mt-1 text-sm text-gray-600 dark:text-gray-400">
-                Kolone: <strong>Naziv</strong>, <strong>Šifra</strong>, <strong>Grad</strong>. Ako firma sa istom
-                šifrom već postoji, podaci se ažuriraju.
-              </p>
-            </div>
-            <button type="button" onClick={() => setShowExcel(false)} className="text-gray-400 hover:text-gray-600">
-              <FiX size={18} />
-            </button>
-          </div>
-          <input
-            type="file"
-            accept=".xlsx,.xls,.csv"
-            onChange={(e) => setExcelFile(e.target.files?.[0] ?? null)}
-            className="block w-full text-sm"
-          />
-          {uploadingExcel && (
-            <div className="h-2 overflow-hidden rounded-full bg-gray-100 dark:bg-dark-700">
-              <div className="h-full bg-sky-500 transition-all" style={{ width: `${excelProgress}%` }} />
-            </div>
-          )}
-          <button
-            type="button"
-            disabled={!excelFile || uploadingExcel}
-            onClick={handleExcelUpload}
-            className="rounded-xl bg-sky-600 px-4 py-2.5 text-sm font-medium text-white disabled:opacity-50"
-          >
-            {uploadingExcel ? 'Učitavanje...' : 'Uvezi firme'}
-          </button>
+          Dostupan vam je pregled firmi i PDF spiskova. Unos nove firme i spiska je dostupan korisnicima sa dozvolom za izmjene.
         </div>
       )}
 
@@ -406,8 +343,8 @@ export default function ContractCompaniesPage() {
           </div>
         ) : companies.length === 0 ? (
           <div className="py-16 text-center text-sm text-gray-500 dark:text-gray-400">
-            {canAdminister && activeTab === 'administracija'
-              ? 'Nema firmi za prikaz. Dodajte ručno ili uvezite iz Excel-a.'
+            {canAdd
+              ? 'Nema firmi za prikaz. Dodajte novu firmu i, po želji, njen PDF spisak.'
               : 'Nema firmi za prikaz.'}
           </div>
         ) : (
@@ -420,7 +357,7 @@ export default function ContractCompaniesPage() {
                   <th className="px-4 py-3">Grad</th>
                   <th className="px-4 py-3">Spiskovi</th>
                   <th className="px-4 py-3">Napomena</th>
-                  <th className="px-4 py-3 text-right">{canManage && activeTab === 'administracija' ? 'Akcije' : 'Pregled'}</th>
+                  <th className="px-4 py-3 text-right">{canManage ? 'Akcije' : 'Pregled'}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100 dark:divide-dark-700">
@@ -443,12 +380,13 @@ export default function ContractCompaniesPage() {
                         <button
                           type="button"
                           onClick={() => openDetail(company)}
-                          className="rounded-lg px-2 py-1.5 text-sky-600 hover:bg-sky-50 dark:hover:bg-sky-900/20"
-                          title="Pregled spiskova"
+                          className="inline-flex items-center gap-1 rounded-lg px-2 py-1.5 text-sm font-medium text-sky-600 hover:bg-sky-50 dark:hover:bg-sky-900/20"
+                          title="Pregled spiska"
                         >
                           <FiFile size={16} />
+                          Pregled
                         </button>
-                        {canAdminister && activeTab === 'administracija' && (
+                        {canManage && (
                           <>
                             <button
                               type="button"
@@ -524,6 +462,20 @@ export default function ContractCompaniesPage() {
                   onChange={(e) => setForm((f) => ({ ...f, notes: e.target.value }))}
                 />
               </div>
+              {!editing && (
+                <div>
+                  <label className="label">Spisak firme (PDF)</label>
+                  <input
+                    type="file"
+                    accept="application/pdf,.pdf"
+                    onChange={(e) => setFormPdf(e.target.files?.[0] ?? null)}
+                    className="block w-full text-sm"
+                  />
+                  <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                    PDF nije obavezan pri unosu. Može se dodati i kasnije, uz pregled spiska.
+                  </p>
+                </div>
+              )}
               <div className="flex justify-end gap-2 pt-2">
                 <button type="button" onClick={() => setShowForm(false)} className="btn-secondary">
                   Odustani
@@ -602,10 +554,10 @@ export default function ContractCompaniesPage() {
                   )}
                 </div>
 
-                {canAdminister && activeTab === 'administracija' && (
+                {canAdd && (
                   <div className="rounded-xl border border-dashed border-gray-300 p-4 dark:border-dark-600">
                     <h4 className="mb-3 text-sm font-medium text-gray-900 dark:text-white">
-                      Učitaj novi spisak (slika ili PDF)
+                      Dodaj spisak firme (PDF)
                     </h4>
                     <div className="space-y-3">
                       <input
@@ -617,7 +569,7 @@ export default function ContractCompaniesPage() {
                       />
                       <input
                         type="file"
-                        accept="image/jpeg,image/png,image/webp,application/pdf"
+                        accept="application/pdf,.pdf"
                         onChange={(e) => setListFile(e.target.files?.[0] ?? null)}
                         className="block w-full text-sm"
                       />
@@ -628,10 +580,10 @@ export default function ContractCompaniesPage() {
                         className="inline-flex items-center gap-2 rounded-xl bg-sky-600 px-4 py-2.5 text-sm font-medium text-white disabled:opacity-50"
                       >
                         <FiUpload size={16} />
-                        {uploadingList ? 'Učitavanje...' : 'Učitaj spisak'}
+                        {uploadingList ? 'Učitavanje...' : 'Učitaj PDF spisak'}
                       </button>
+                    </div>
                   </div>
-                </div>
                 )}
               </div>
 
@@ -673,7 +625,7 @@ export default function ContractCompaniesPage() {
                             >
                               Zoom +
                             </button>
-                            {canAdminister && activeTab === 'administracija' && (
+                            {canManage && (
                               <button
                                 type="button"
                                 onClick={() => handleListDelete(activeList.id)}
@@ -726,7 +678,7 @@ export default function ContractCompaniesPage() {
                           >
                             Zoom +
                           </button>
-                          {canAdminister && activeTab === 'administracija' && (
+                          {canManage && (
                             <button
                               type="button"
                               onClick={() => handleListDelete(activeList.id)}
@@ -734,6 +686,16 @@ export default function ContractCompaniesPage() {
                             >
                               Obriši
                             </button>
+                          )}
+                          {previewUrl && (
+                            <a
+                              href={previewUrl}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="text-xs font-medium text-sky-600 hover:underline"
+                            >
+                              Otvori PDF
+                            </a>
                           )}
                         </div>
                       </div>

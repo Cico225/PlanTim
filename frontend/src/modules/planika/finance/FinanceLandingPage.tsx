@@ -21,7 +21,7 @@ export default function FinanceLandingPage() {
       id: 'ugovori' as const,
       title: 'Krediti — Spiskovi aktivnih ugovora',
       description:
-        'Evidencija firmi sa potpisanim ugovorom: ručni unos ili uvoz Excel-a, spiskovi uposlenika (slika/PDF) i pretraga po svim poljima.',
+        'Evidencija firmi sa potpisanim ugovorom: unos nove firme, PDF spisak i pregled tog spiska.',
       action: 'Otvori spiskove ugovora',
       subtitle: 'Pregled i evidencija',
       icon: FiFileText,

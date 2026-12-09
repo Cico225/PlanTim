@@ -1,8 +1,9 @@
 {
-    "version": "1.2.43",
+    "version": "1.2.44",
     "version_name": "Release 2026-12-09",
-    "release_notes": "ZZLP dorada admin panela",
+    "release_notes": "Dorada modula Spiskovi kredita",
     "changelog": [
+        "Dorada modula Spiskovi kredita",
         "ZZLP dorada admin panela",
         "Dorada modula reklamacije",
         "DOrada backup-a.",
@@ -21,7 +22,6 @@
         "Korekcije zaposleni",
         "Korekcija dio zaposlenici",
         "Dorada modul HR",
-        "HR dorada dio Zaposlenici",
-        "dorada modula HR"
+        "HR dorada dio Zaposlenici"
     ]
 }

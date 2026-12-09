@@ -12,7 +12,6 @@ import {
   FiUser,
   FiShield,
   FiSettings,
-  FiActivity,
   FiX,
   FiSave,
   FiLock,
@@ -41,12 +40,11 @@ export default function UserProfile({ userId, onClose }: UserProfileProps) {
   const isAdmin = user?.role?.toLowerCase() === 'admin' || 
                   user?.role?.toLowerCase() === 'super-admin' ||
                   (user as any)?.roles?.some((r: string) => r?.toLowerCase() === 'admin' || r?.toLowerCase() === 'super-admin');
-  const [activeTab, setActiveTab] = useState<'basic' | 'security' | 'settings' | 'digitalCard' | 'activity'>('basic');
+  const [activeTab, setActiveTab] = useState<'basic' | 'security' | 'settings' | 'digitalCard'>('basic');
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
   const [profileData, setProfileData] = useState<any>(null);
-  const [activityData, setActivityData] = useState<any>(null);
   const [avatarTimestamp, setAvatarTimestamp] = useState(Date.now());
 
   const targetUserId = userId || user?.id;
@@ -55,12 +53,6 @@ export default function UserProfile({ userId, onClose }: UserProfileProps) {
   useEffect(() => {
     loadProfile();
   }, [targetUserId]);
-
-  useEffect(() => {
-    if (activeTab === 'activity') {
-      loadActivity();
-    }
-  }, [activeTab, targetUserId]);
 
   const applyAvatarFromResponse = (responseUser: any) => {
     if (!responseUser) return;
@@ -112,16 +104,6 @@ export default function UserProfile({ userId, onClose }: UserProfileProps) {
       toast.error('Greška pri učitavanju profila');
     } finally {
       setLoading(false);
-    }
-  };
-
-  const loadActivity = async () => {
-    try {
-      const data = await authService.getActivity(targetUserId);
-      setActivityData(data);
-    } catch (error: any) {
-      console.error('Failed to load activity:', error);
-      toast.error('Greška pri učitavanju aktivnosti');
     }
   };
 
@@ -327,7 +309,6 @@ export default function UserProfile({ userId, onClose }: UserProfileProps) {
             { id: 'security', label: 'Sigurnost', shortLabel: 'Sigurnost', icon: FiShield },
             { id: 'settings', label: 'Postavke sistema', shortLabel: 'Postavke', icon: FiSettings },
             { id: 'digitalCard', label: 'Digitalna vizit karta', shortLabel: 'Vizit karta', icon: FiEdit2 },
-            { id: 'activity', label: 'Aktivnost', shortLabel: 'Aktivnost', icon: FiActivity },
           ].map((tab) => {
             const Icon = tab.icon;
             return (
@@ -381,14 +362,10 @@ export default function UserProfile({ userId, onClose }: UserProfileProps) {
           {activeTab === 'digitalCard' && (
             <DigitalCardTab profileData={profileData} />
           )}
-          {activeTab === 'activity' && activityData && (
-            <ActivityTab activityData={activityData} />
-          )}
         </div>
 
         {/* Footer */}
-        {activeTab !== 'activity' && (
-          <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-end gap-3 sm:gap-4 p-4 sm:p-6 border-t border-gray-200 dark:border-dark-700 bg-gray-50 dark:bg-dark-900">
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-end gap-3 sm:gap-4 p-4 sm:p-6 border-t border-gray-200 dark:border-dark-700 bg-gray-50 dark:bg-dark-900">
             {onClose && (
               <button
                 onClick={onClose}
@@ -415,7 +392,6 @@ export default function UserProfile({ userId, onClose }: UserProfileProps) {
               )}
             </button>
           </div>
-        )}
       </div>
     </div>
   );
@@ -1025,61 +1001,6 @@ function DigitalCardTab({ profileData }: any) {
           <p className="text-[11px] sm:text-xs text-gray-500 dark:text-gray-400 text-center max-w-sm">
             QR kod se može skenirati direktno sa ekrana, a vCard fajl možete poslati dalje (email, chat).
           </p>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-// Activity Tab Component
-function ActivityTab({ activityData }: any) {
-  return (
-    <div className="space-y-4 sm:space-y-6">
-      {/* Last Login */}
-      <div className="bg-gray-50 dark:bg-dark-900 rounded-lg p-3 sm:p-4">
-        <h4 className="font-semibold text-sm sm:text-base text-gray-900 dark:text-white mb-2">Posljednji login</h4>
-        {activityData?.logins?.[0] && (
-          <div className="space-y-2 text-xs sm:text-sm">
-            <p className="text-gray-600 dark:text-gray-400 break-words">
-              <span className="font-medium">Datum:</span>{' '}
-              {formatDateTime(activityData.logins[0].created_at)}
-            </p>
-            <p className="text-gray-600 dark:text-gray-400 break-words">
-              <span className="font-medium">IP adresa:</span> {activityData.logins[0].ip_address}
-            </p>
-            {activityData.logins[0].user_agent && (
-              <p className="text-gray-600 dark:text-gray-400 break-words">
-                <span className="font-medium">Uređaj:</span> {activityData.logins[0].user_agent}
-              </p>
-            )}
-          </div>
-        )}
-      </div>
-
-      {/* Activity List */}
-      <div>
-        <h4 className="font-semibold text-sm sm:text-base text-gray-900 dark:text-white mb-3 sm:mb-4">Posljednje akcije</h4>
-        <div className="space-y-2">
-          {activityData?.activities?.length > 0 ? (
-            activityData.activities.map((activity: any) => (
-              <div
-                key={activity.id}
-                className="flex items-start gap-3 sm:gap-4 p-3 sm:p-4 bg-gray-50 dark:bg-dark-900 rounded-lg"
-              >
-                <div className="w-2 h-2 rounded-full bg-primary-500 mt-2 flex-shrink-0" />
-                <div className="flex-1 min-w-0">
-                  <p className="text-xs sm:text-sm font-medium text-gray-900 dark:text-white break-words">{activity.description}</p>
-                  <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
-                    {formatDateTime(activity.created_at)}
-                  </p>
-                </div>
-              </div>
-            ))
-          ) : (
-            <p className="text-xs sm:text-sm text-gray-500 dark:text-gray-400 text-center py-8">
-              Nema aktivnosti za prikaz
-            </p>
-          )}
         </div>
       </div>
     </div>

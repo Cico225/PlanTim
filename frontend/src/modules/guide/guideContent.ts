@@ -137,7 +137,7 @@ export const GUIDE_SECTIONS: GuideSection[] = [
     overview: 'Administrativne zabrane (krediti) i spiskovi aktivnih ugovora.',
     steps: [
       { title: 'Krediti', body: 'Pregled, uvoz i izvještaji zabrana.' },
-      { title: 'Ugovori', body: 'Firme sa ugovorom i Excel uvoz spiskova.' },
+      { title: 'Ugovori', body: 'Nova firma, PDF spisak i pregled spiska.' },
     ],
   },
   {

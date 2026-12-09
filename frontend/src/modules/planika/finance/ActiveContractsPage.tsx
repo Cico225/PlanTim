@@ -14,7 +14,7 @@ export default function ActiveContractsPage() {
               Spiskovi aktivnih ugovora
             </h1>
             <p className="mt-1 text-sm text-gray-600 dark:text-gray-400">
-              Firme sa potpisanim ugovorom, uvoz iz Excel-a i spiskovi uposlenika
+              Firme sa potpisanim ugovorom i PDF spiskovi koji se mogu pregledati
             </p>
           </div>
           <Link

@@ -171,7 +171,7 @@ class FinanceContractCompaniesController extends Controller
             return response()->json(['error' => 'Modul nije dostupan'], 503);
         }
 
-        if ($response = $this->ensureManage($request)) {
+        if ($response = $this->ensureImport($request)) {
             return $response;
         }
 
@@ -315,7 +315,7 @@ class FinanceContractCompaniesController extends Controller
             return response()->json(['error' => 'Modul nije dostupan'], 503);
         }
 
-        if ($response = $this->ensureManage($request)) {
+        if ($response = $this->ensureImport($request)) {
             return $response;
         }
 
@@ -325,7 +325,7 @@ class FinanceContractCompaniesController extends Controller
         }
 
         $validator = Validator::make($request->all(), [
-            'file' => 'required|file|mimes:jpeg,jpg,png,webp,pdf|max:51200',
+            'file' => 'required|file|mimes:pdf|max:51200',
             'title' => 'nullable|string|max:255',
         ]);
 
@@ -334,8 +334,8 @@ class FinanceContractCompaniesController extends Controller
         }
 
         $file = $request->file('file');
-        $mime = $file->getMimeType();
-        $fileType = str_starts_with($mime, 'image/') ? 'image' : 'pdf';
+        $mime = $file->getMimeType() ?: 'application/pdf';
+        $fileType = 'pdf';
         $filename = uniqid('emp_list_', true) . '.' . $file->getClientOriginalExtension();
         $path = $file->storeAs(self::STORAGE_FOLDER, $filename, 'public');
 
