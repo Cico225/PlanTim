@@ -134,6 +134,18 @@ class AdminController extends Controller
             return response()->json(['errors' => $validator->errors()], 422);
         }
 
+        $existingUser = \App\Models\User::find($id);
+        if (!$existingUser) {
+            return response()->json(['message' => 'Korisnik nije pronađen.'], 404);
+        }
+
+        $oldSnapshot = [
+            'name' => $existingUser->name,
+            'email' => $existingUser->email,
+            'is_active' => (bool) $existingUser->is_active,
+            'role' => $existingUser->getRoleNames()->first(),
+        ];
+
         $updateData = [
             'name' => $request->input('name'),
             'email' => $request->input('email'),
@@ -165,11 +177,14 @@ class AdminController extends Controller
                 ->causedBy(auth()->user())
                 ->performedOn($userModel)
                 ->withProperties([
-                    'name' => $request->input('name'),
-                    'email' => $request->input('email'),
-                    'is_active' => $request->input('is_active', true),
-                    'role' => $request->input('role'),
-                    'password_changed' => $request->has('password') && $request->input('password'),
+                    'old' => $oldSnapshot,
+                    'new' => [
+                        'name' => $request->input('name'),
+                        'email' => $request->input('email'),
+                        'is_active' => (bool) $request->input('is_active', true),
+                        'role' => $request->filled('role') ? $request->input('role') : $oldSnapshot['role'],
+                        'password_changed' => $request->filled('password'),
+                    ],
                 ])
                 ->log('updated user');
         }

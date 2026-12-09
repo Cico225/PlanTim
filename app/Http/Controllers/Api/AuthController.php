@@ -1314,14 +1314,21 @@ class AuthController extends Controller
             return response()->json(['error' => 'User not found'], 404);
         }
 
+        $oldRoles = $user->getRoleNames()->values()->all();
+
         // Sync roles (replace all)
         $user->syncRoles([$request->role]);
         app()[\Spatie\Permission\PermissionRegistrar::class]->forgetCachedPermissions();
 
-        activity()
+        activity('permission')
             ->causedBy($currentUser)
             ->performedOn($user)
-            ->withProperties(['role' => $request->role])
+            ->withProperties([
+                'user_id' => $user->id,
+                'user_name' => $user->name,
+                'old_roles' => $oldRoles,
+                'new_role' => $request->role,
+            ])
             ->log('role assigned');
 
         return response()->json(['message' => 'Role assigned successfully']);

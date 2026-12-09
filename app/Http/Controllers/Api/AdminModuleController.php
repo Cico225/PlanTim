@@ -100,14 +100,17 @@ class AdminModuleController extends Controller
 
         DB::beginTransaction();
         try {
-            $updatedModules = [];
+            $changes = [];
             foreach ($request->input('permissions') as $permission) {
-                // Get old permissions for comparison
                 $oldPermission = DB::table('user_module_permissions')
                     ->where('user_id', $userId)
                     ->where('module_name', $permission['module_name'])
                     ->first();
-                
+
+                $oldState = $oldPermission ? $this->modulePermissionState($oldPermission) : null;
+                $newState = $this->modulePermissionState($permission);
+                $diff = $this->permissionDiff($oldState ?? $this->emptyModulePermissionState(), $newState);
+
                 DB::table('user_module_permissions')->updateOrInsert(
                     [
                         'user_id' => $userId,
@@ -128,24 +131,33 @@ class AdminModuleController extends Controller
                         'created_at' => now(),
                     ]
                 );
-                
-                $updatedModules[] = $permission['module_name'];
+
+                if ($diff !== []) {
+                    $changes[] = [
+                        'module_name' => $permission['module_name'],
+                        'old' => $oldState,
+                        'new' => $newState,
+                        'diff' => $diff,
+                    ];
+                }
             }
 
             DB::commit();
             
-            // Log activity
-            if (auth()->check()) {
-                activity('user')
-                    ->causedBy(auth()->user())
-                    ->withProperties([
-                        'user_id' => $userId,
-                        'user_name' => $user->name,
-                        'user_email' => $user->email,
-                        'updated_modules' => $updatedModules,
-                        'modules_count' => count($updatedModules),
-                    ])
-                    ->log('updated user module permissions');
+            if (auth()->check() && $changes !== []) {
+                try {
+                    activity('permission')
+                        ->causedBy(auth()->user())
+                        ->withProperties([
+                            'user_id' => $userId,
+                            'user_name' => $user->name,
+                            'user_email' => $user->email,
+                            'changes' => $changes,
+                        ])
+                        ->log('updated user module permissions');
+                } catch (\Throwable $logError) {
+                    Log::warning('Permission audit log failed', ['error' => $logError->getMessage()]);
+                }
             }
             
             return response()->json(['message' => 'Permissions updated successfully']);
@@ -437,15 +449,38 @@ class AdminModuleController extends Controller
             return response()->json(['message' => 'Source user has no permissions to copy'], 422);
         }
 
+        $newStates = [];
+        foreach ($sourcePermissions as $permission) {
+            $newStates[] = array_merge(
+                ['module_name' => $permission->module_name],
+                $this->modulePermissionState($permission)
+            );
+        }
+
+        $names = DB::table('users')
+            ->whereIn('id', array_merge([(int) $sourceUserId], array_map('intval', $targetUserIds)))
+            ->pluck('name', 'id');
+
         DB::beginTransaction();
         try {
+            $targets = [];
             foreach ($targetUserIds as $targetUserId) {
-                // Delete existing permissions for target user
+                $oldRows = DB::table('user_module_permissions')
+                    ->where('user_id', $targetUserId)
+                    ->get();
+
+                $oldStates = [];
+                foreach ($oldRows as $row) {
+                    $oldStates[] = array_merge(
+                        ['module_name' => $row->module_name],
+                        $this->modulePermissionState($row)
+                    );
+                }
+
                 DB::table('user_module_permissions')
                     ->where('user_id', $targetUserId)
                     ->delete();
 
-                // Copy permissions from source user
                 foreach ($sourcePermissions as $permission) {
                     DB::table('user_module_permissions')->insert([
                         'user_id' => $targetUserId,
@@ -462,9 +497,32 @@ class AdminModuleController extends Controller
                         'updated_at' => now(),
                     ]);
                 }
+
+                $targets[] = [
+                    'user_id' => (int) $targetUserId,
+                    'user_name' => $names[$targetUserId] ?? null,
+                    'old' => $oldStates,
+                    'new' => $newStates,
+                ];
             }
 
             DB::commit();
+
+            if (auth()->check()) {
+                try {
+                    activity('permission')
+                        ->causedBy(auth()->user())
+                        ->withProperties([
+                            'source_user_id' => (int) $sourceUserId,
+                            'source_user_name' => $names[$sourceUserId] ?? null,
+                            'targets' => $targets,
+                        ])
+                        ->log('copied user module permissions');
+                } catch (\Throwable $logError) {
+                    Log::warning('Permission audit log failed', ['error' => $logError->getMessage()]);
+                }
+            }
+
             return response()->json(['message' => 'Permissions copied successfully']);
         } catch (\Exception $e) {
             DB::rollback();
@@ -593,8 +651,17 @@ class AdminModuleController extends Controller
 
         DB::beginTransaction();
         try {
-            $updatedModules = [];
+            $changes = [];
             foreach ($request->input('permissions') as $permissionData) {
+                $oldPermission = DB::table('role_module_permissions')
+                    ->where('role_id', $roleId)
+                    ->where('module_name', $permissionData['module_name'])
+                    ->first();
+
+                $oldState = $oldPermission ? $this->modulePermissionState($oldPermission) : null;
+                $newState = $this->modulePermissionState($permissionData);
+                $diff = $this->permissionDiff($oldState ?? $this->emptyModulePermissionState(), $newState);
+
                 DB::table('role_module_permissions')->updateOrInsert(
                     [
                         'role_id' => $roleId,
@@ -615,23 +682,32 @@ class AdminModuleController extends Controller
                         'created_at' => now(),
                     ]
                 );
-                
-                $updatedModules[] = $permissionData['module_name'];
+
+                if ($diff !== []) {
+                    $changes[] = [
+                        'module_name' => $permissionData['module_name'],
+                        'old' => $oldState,
+                        'new' => $newState,
+                        'diff' => $diff,
+                    ];
+                }
             }
 
             DB::commit();
             
-            // Log activity
-            if (auth()->check()) {
-                activity('system')
-                    ->causedBy(auth()->user())
-                    ->withProperties([
-                        'role_id' => $roleId,
-                        'role_name' => $role->name,
-                        'updated_modules' => $updatedModules,
-                        'modules_count' => count($updatedModules),
-                    ])
-                    ->log('updated role module permissions');
+            if (auth()->check() && $changes !== []) {
+                try {
+                    activity('permission')
+                        ->causedBy(auth()->user())
+                        ->withProperties([
+                            'role_id' => $roleId,
+                            'role_name' => $role->name,
+                            'changes' => $changes,
+                        ])
+                        ->log('updated role module permissions');
+                } catch (\Throwable $logError) {
+                    Log::warning('Permission audit log failed', ['error' => $logError->getMessage()]);
+                }
             }
             
             return response()->json(['message' => 'Role module permissions updated successfully']);
@@ -643,5 +719,101 @@ class AdminModuleController extends Controller
             ]);
             return response()->json(['message' => 'Failed to update permissions'], 500);
         }
+    }
+
+    private function emptyModulePermissionState(): array
+    {
+        return [
+            'can_view' => false,
+            'can_read' => false,
+            'can_create' => false,
+            'can_update' => false,
+            'can_delete' => false,
+            'can_export' => false,
+            'can_import' => false,
+            'custom_permissions' => null,
+        ];
+    }
+
+    /**
+     * @param  object|array<string, mixed>  $source
+     * @return array<string, mixed>
+     */
+    private function modulePermissionState($source): array
+    {
+        $read = function (string $key) use ($source) {
+            if (is_array($source)) {
+                return $source[$key] ?? false;
+            }
+
+            return $source->{$key} ?? false;
+        };
+
+        $custom = $read('custom_permissions');
+        if (is_string($custom)) {
+            $decoded = json_decode($custom, true);
+            $custom = is_array($decoded) ? $decoded : null;
+        }
+        if ($custom === false || $custom === '' || $custom === []) {
+            $custom = null;
+        }
+
+        return [
+            'can_view' => (bool) $read('can_view'),
+            'can_read' => (bool) $read('can_read'),
+            'can_create' => (bool) $read('can_create'),
+            'can_update' => (bool) $read('can_update'),
+            'can_delete' => (bool) $read('can_delete'),
+            'can_export' => (bool) $read('can_export'),
+            'can_import' => (bool) $read('can_import'),
+            'custom_permissions' => $custom,
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $old
+     * @param  array<string, mixed>  $new
+     * @return array<string, array{old: mixed, new: mixed}>
+     */
+    private function permissionDiff(array $old, array $new): array
+    {
+        $diff = [];
+        foreach (['can_view', 'can_read', 'can_create', 'can_update', 'can_delete', 'can_export', 'can_import'] as $key) {
+            $previous = !empty($old[$key]);
+            $current = !empty($new[$key]);
+            if ($previous !== $current) {
+                $diff[$key] = ['old' => $previous, 'new' => $current];
+            }
+        }
+
+        $oldCustom = $this->canonicalize($old['custom_permissions'] ?? null);
+        $newCustom = $this->canonicalize($new['custom_permissions'] ?? null);
+        if (json_encode($oldCustom) !== json_encode($newCustom)) {
+            $diff['custom_permissions'] = [
+                'old' => $old['custom_permissions'] ?? null,
+                'new' => $new['custom_permissions'] ?? null,
+            ];
+        }
+
+        return $diff;
+    }
+
+    private function canonicalize($value)
+    {
+        if (!is_array($value)) {
+            return $value;
+        }
+
+        if (array_is_list($value)) {
+            return array_map(fn ($item) => $this->canonicalize($item), $value);
+        }
+
+        ksort($value);
+        $sorted = [];
+        foreach ($value as $key => $item) {
+            $sorted[$key] = $this->canonicalize($item);
+        }
+
+        return $sorted;
     }
 }

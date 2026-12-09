@@ -799,11 +799,11 @@ function StoreFormModal({ store, departments, onClose }: { store: HRStore | null
 
   const queryClient = useQueryClient();
 
-  const { data: usersData } = useQuery({
-    queryKey: ['users'],
+  const { data: employeesData } = useQuery({
+    queryKey: ['hrm-store-manager-options'],
     queryFn: async () => {
       const { apiService } = await import('../../../services/api');
-      return apiService.get('/admin/users');
+      return apiService.get('/hrm/employees', { all: 1 });
     },
   });
 
@@ -840,7 +840,26 @@ function StoreFormModal({ store, departments, onClose }: { store: HRStore | null
     }
   };
 
-  const users = usersData?.data || [];
+  const managers = (employeesData?.data || [])
+    .filter((employee: any) => employee.user_id)
+    .map((employee: any) => {
+      const details = [employee.position, employee.store].filter(Boolean).join(', ');
+      return {
+        id: Number(employee.user_id),
+        label: details ? `${employee.name} — ${details}` : employee.name,
+      };
+    })
+    .filter((manager: { id: number }, index: number, list: { id: number }[]) =>
+      list.findIndex((item) => item.id === manager.id) === index
+    )
+    .sort((a: { label: string }, b: { label: string }) => a.label.localeCompare(b.label, 'bs'));
+
+  if (store?.store_manager_id && !managers.some((manager: { id: number }) => manager.id === Number(store.store_manager_id))) {
+    managers.unshift({
+      id: Number(store.store_manager_id),
+      label: store.manager_name || `Korisnik #${store.store_manager_id}`,
+    });
+  }
 
   return (
     <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
@@ -958,9 +977,9 @@ function StoreFormModal({ store, departments, onClose }: { store: HRStore | null
               className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white"
             >
               <option value="">Nema menadžera</option>
-              {users.map((user: any) => (
-                <option key={user.id} value={user.id}>
-                  {user.name}
+              {managers.map((manager) => (
+                <option key={manager.id} value={manager.id}>
+                  {manager.label}
                 </option>
               ))}
             </select>

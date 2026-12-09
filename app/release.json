@@ -1,8 +1,9 @@
 {
-    "version": "1.2.42",
-    "version_name": "Release 2026-12-08",
-    "release_notes": "Dorada modula reklamacije",
+    "version": "1.2.43",
+    "version_name": "Release 2026-12-09",
+    "release_notes": "ZZLP dorada admin panela",
     "changelog": [
+        "ZZLP dorada admin panela",
         "Dorada modula reklamacije",
         "DOrada backup-a.",
         "Pregled rezultata",
@@ -21,7 +22,6 @@
         "Korekcija dio zaposlenici",
         "Dorada modul HR",
         "HR dorada dio Zaposlenici",
-        "dorada modula HR",
-        "DOrada formata datuma"
+        "dorada modula HR"
     ]
 }

@@ -909,6 +909,7 @@ Route::middleware(['auth:sanctum', 'check.active.api'])->group(function () {
         Route::delete('/security/sessions/{tokenId}', [SecurityController::class, 'revokeSession']);
         
         // GDPR Admin
+        Route::get('/gdpr/change-logs', [GDPRController::class, 'getChangeLogs']);
         Route::get('/gdpr/stats', [GDPRController::class, 'getGDPRStats']);
         Route::get('/gdpr/all-consents', [GDPRController::class, 'getAllConsents']);
         Route::get('/gdpr/all-exports', [GDPRController::class, 'getAllDataExports']);

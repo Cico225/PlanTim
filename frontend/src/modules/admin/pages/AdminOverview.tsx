@@ -103,7 +103,7 @@ export default function AdminOverview() {
       id: 'security',
       name: 'Sigurnost',
       icon: FiLock,
-      description: 'GDPR i sigurnosne postavke',
+      description: 'Zakon o zaštiti ličnih podataka i sigurnosne postavke',
       color: 'indigo',
     },
     {

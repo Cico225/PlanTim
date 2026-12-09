@@ -22,6 +22,7 @@ import {
 } from 'react-icons/fi';
 import { apiService } from '@/services/api';
 import { formatDateTime } from '@/utils/dateFormat';
+import ChangeLogBrowser from '../components/ChangeLogBrowser';
 
 interface SecuritySetting {
   value: any;
@@ -414,10 +415,10 @@ function SecurityManagementContent() {
     <div>
       <h1 className="text-3xl font-bold text-gray-900 dark:text-white flex items-center gap-3">
         <FiShield className="text-primary-600 dark:text-primary-400" />
-        Sigurnost i GDPR
+        Sigurnost i Zakon o zaštiti ličnih podataka
       </h1>
       <p className="text-gray-600 dark:text-gray-400 mt-2">
-        Upravljanje sigurnosnim postavkama i GDPR usklađenošću
+        Upravljanje sigurnosnim postavkama i usklađenošću sa Zakonom o zaštiti ličnih podataka
       </p>
     </div>
   );
@@ -444,7 +445,7 @@ function SecurityManagementContent() {
 
       {/* Tabs */}
       <div className="border-b border-gray-200 dark:border-gray-700">
-        <nav className="flex space-x-8">
+        <nav className="flex space-x-8 overflow-x-auto">
           <button
             onClick={() => setActiveTab('security')}
             className={`py-4 px-1 border-b-2 font-medium text-sm ${
@@ -458,14 +459,14 @@ function SecurityManagementContent() {
           </button>
           <button
             onClick={() => setActiveTab('gdpr')}
-            className={`py-4 px-1 border-b-2 font-medium text-sm ${
+            className={`py-4 px-1 border-b-2 font-medium text-sm whitespace-nowrap ${
               activeTab === 'gdpr'
                 ? 'border-primary-500 text-primary-600 dark:text-primary-400'
                 : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300 dark:text-gray-400 dark:hover:text-gray-300'
             }`}
           >
             <FiShield className="inline mr-2" />
-            GDPR
+            Zakon o zaštiti ličnih podataka
           </button>
         </nav>
       </div>
@@ -906,6 +907,8 @@ function SecurityManagementContent() {
       {/* GDPR Tab */}
       {activeTab === 'gdpr' && (
         <div className="space-y-6">
+          <ChangeLogBrowser />
+
           {/* GDPR Stats */}
           {gdprStats && (
             <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
@@ -1177,7 +1180,7 @@ export default function SecurityManagement() {
         <div>
           <h1 className="text-3xl font-bold text-gray-900 dark:text-white flex items-center gap-3">
             <FiShield className="text-primary-600 dark:text-primary-400" />
-            Sigurnost i GDPR
+            Sigurnost i Zakon o zaštiti ličnih podataka
           </h1>
         </div>
         <div className="card p-6 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800">

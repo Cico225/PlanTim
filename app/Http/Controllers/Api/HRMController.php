@@ -382,6 +382,12 @@ class HRMController extends Controller
             return response()->json($employees);
         }
 
+        if ($request->boolean('all')) {
+            return response()->json([
+                'data' => $query->limit(5000)->get(),
+            ]);
+        }
+
         $perPage = min(max((int) $request->input('per_page', 50), 1), 200);
         $employees = $query->paginate($perPage);
 
