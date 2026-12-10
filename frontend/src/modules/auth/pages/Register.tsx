@@ -89,7 +89,6 @@ export default function Register() {
           />
         </div>
 
-        {/* GDPR Consent */}
         <div className="space-y-3">
           <label className="flex items-start">
             <input
@@ -97,16 +96,12 @@ export default function Register() {
               required
               className="w-4 h-4 mt-0.5 text-primary-600 border-gray-300 rounded focus:ring-primary-500"
             />
-            <span className="ml-2 text-sm text-gray-600 dark:text-gray-400">
+            <span className="ml-2 text-xs leading-snug text-gray-600 dark:text-gray-400">
               Prihvatam{' '}
-              <Link to="/terms" className="text-primary-600 dark:text-primary-400 hover:underline">
-                uslove korištenja
+              <Link to="/pravila" className="text-primary-600 hover:underline dark:text-primary-400">
+                pravila korištenja i politiku privatnosti
               </Link>
-              {' '}i{' '}
-              <Link to="/privacy" className="text-primary-600 dark:text-primary-400 hover:underline">
-                politiku privatnosti
-              </Link>
-              {' '}u skladu sa GDPR propisima
+              , u skladu sa Zakonom o zaštiti ličnih podataka BiH.
             </span>
           </label>
 

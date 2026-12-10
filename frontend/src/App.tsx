@@ -12,8 +12,7 @@ import MainLayout from './layouts/MainLayout';
 // Auth Pages
 import Login from './modules/auth/pages/Login';
 import Register from './modules/auth/pages/Register';
-import TermsOfService from './modules/auth/pages/TermsOfService';
-import PrivacyPolicy from './modules/auth/pages/PrivacyPolicy';
+import LegalNotice from './modules/auth/pages/LegalNotice';
 import ResetPassword from './modules/auth/pages/ResetPassword';
 
 // Dashboard
@@ -115,12 +114,14 @@ function App() {
       <Router future={{ v7_relativeSplatPath: true, v7_startTransition: true }}>
         <Routes>
           {/* Public Routes */}
+          <Route path="/pravila" element={<LegalNotice />} />
+          <Route path="/terms" element={<Navigate to="/pravila#pravila" replace />} />
+          <Route path="/privacy" element={<Navigate to="/pravila#privatnost" replace />} />
+
           <Route element={<AuthLayout />}>
             <Route path="/login" element={<Login />} />
             <Route path="/register" element={<Register />} />
             <Route path="/reset-password" element={<ResetPassword />} />
-            <Route path="/terms" element={<TermsOfService />} />
-            <Route path="/privacy" element={<PrivacyPolicy />} />
           </Route>
 
           {/* Protected Routes */}
