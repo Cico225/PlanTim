@@ -1,8 +1,9 @@
 {
-    "version": "1.2.45",
+    "version": "1.2.46",
     "version_name": "Release 2026-12-10",
-    "release_notes": "Pravila korištenja i politika privatnosti po zakonu BiH",
+    "release_notes": "Nova verzija politike privatnosti",
     "changelog": [
+        "Nova verzija politike privatnosti",
         "Pravila korištenja i politika privatnosti po zakonu BiH",
         "Dorada modula Spiskovi kredita",
         "ZZLP dorada admin panela",
@@ -21,7 +22,6 @@
         "DOrada modula Rezervacije",
         "Offboarding",
         "Korekcije zaposleni",
-        "Korekcija dio zaposlenici",
-        "Dorada modul HR"
+        "Korekcija dio zaposlenici"
     ]
 }

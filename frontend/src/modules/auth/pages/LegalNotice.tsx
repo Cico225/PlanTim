@@ -55,8 +55,7 @@ export default function LegalNotice() {
           <p className="mt-2 text-[13px] leading-relaxed text-gray-600 dark:text-gray-300">
             Jedan dokument za korisnike platforme. Obrada ličnih podataka usklađena je sa Zakonom o
             zaštiti ličnih podataka („Službeni glasnik BiH“, br. 12/25). Taj zakon usklađuje pravo
-            Bosne i Hercegovine sa Uredbom (EU) 2016/679, a nadzor vodi Agencija za zaštitu ličnih
-            podataka u Bosni i Hercegovini.
+            Bosne i Hercegovine sa Uredbom (EU) 2016/679.
           </p>
           <p className="mt-2 text-[11px] text-gray-500 dark:text-gray-400">Ažurirano: {UPDATED}</p>
         </header>
@@ -130,13 +129,13 @@ export default function LegalNotice() {
             <div className="space-y-3">
               <Article n="1" title="Kontrolor podataka">
                 <p>
-                  Kontrolor podataka je Planika, za platformu PlanTim. Zahtjev u vezi s ličnim
-                  podacima šalje se na{' '}
+                  Kontrolor podataka je Planika, za platformu PlanTim. Planika ima službenika za
+                  zaštitu ličnih podataka. Zahtjev, pitanje ili prigovor u vezi s ličnim podacima
+                  prvo se šalje službeniku na{' '}
                   <a href="mailto:zastitapodataka@planika.ba" className="text-primary-700 underline dark:text-primary-300">
                     zastitapodataka@planika.ba
-                  </a>
-                  . Ako je imenovan službenik za zaštitu ličnih podataka, isti kanal služi i za
-                  obraćanje službeniku (čl. 15. i 39. Zakona).
+                  </a>{' '}
+                  (čl. 15. i 39. Zakona).
                 </p>
               </Article>
               <Article n="2" title="Koji se podaci obrađuju">
@@ -210,9 +209,12 @@ export default function LegalNotice() {
               <Article n="8" title="Sigurnost i povreda podataka">
                 <p>
                   Pristup je ograničen ovlaštenjem, lozinka se ne čuva u čitljivom obliku, a prenos je
-                  zaštićen (čl. 34). Ako povreda ličnih podataka vjerovatno ugrožava prava, Agencija se
-                  obavještava bez odgađanja, a ako je moguće najkasnije za 72 sata (čl. 35). Nosioca
-                  podataka se obavještava kad povreda vjerovatno nosi visok rizik (čl. 36).
+                  zaštićen (čl. 34). Ako povreda ličnih podataka vjerovatno nosi visok rizik, nosilac
+                  podataka se obavještava (čl. 36). Pitanja o tome šalju se na{' '}
+                  <a href="mailto:zastitapodataka@planika.ba" className="text-primary-700 underline dark:text-primary-300">
+                    zastitapodataka@planika.ba
+                  </a>
+                  .
                 </p>
               </Article>
               <Article n="9" title="Kolačići">
@@ -227,15 +229,14 @@ export default function LegalNotice() {
                   mlađeg od 16 godina mora dati ili odobriti roditelj, usvojilac ili staratelj (čl. 10).
                 </p>
               </Article>
-              <Article n="11" title="Prigovor i sud">
+              <Article n="11" title="Prigovor">
                 <p>
-                  Prigovor zbog obrade možete podnijeti Agenciji za zaštitu ličnih podataka u Bosni i
-                  Hercegovini, Dubrovačka 6, Sarajevo, tel. +387 33 726 250,{' '}
-                  <a href="mailto:azlpinfo@azlp.ba" className="text-primary-700 underline dark:text-primary-300">
-                    azlpinfo@azlp.ba
-                  </a>{' '}
-                  (čl. 108). Zadržavate i pravo na sudsku zaštitu protiv kontrolora (čl. 110) i na
-                  naknadu štete (čl. 112).
+                  Za prigovor ili zahtjev u vezi s ličnim podacima obratite se službeniku za zaštitu
+                  ličnih podataka na{' '}
+                  <a href="mailto:zastitapodataka@planika.ba" className="text-primary-700 underline dark:text-primary-300">
+                    zastitapodataka@planika.ba
+                  </a>
+                  .
                 </p>
               </Article>
             </div>
@@ -243,8 +244,8 @@ export default function LegalNotice() {
         </div>
 
         <p className="mt-4 px-1 text-center text-[11px] leading-relaxed text-gray-500 dark:text-gray-400">
-          Zahtjev za ostvarivanje prava pošaljite na zastitapodataka@planika.ba. U zahtjevu navedite ime, e-poštu
-          naloga i koje pravo tražite.
+          Zahtjev za ostvarivanje prava prvo pošaljite službeniku za zaštitu ličnih podataka na
+          zastitapodataka@planika.ba. U zahtjevu navedite ime, e-poštu naloga i koje pravo tražite.
         </p>
       </div>
     </div>
