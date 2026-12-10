@@ -517,7 +517,7 @@ function PanelGrid({
   admin?: boolean;
 }) {
   return (
-    <div className={`grid grid-cols-1 gap-3 md:grid-cols-2 ${admin ? 'xl:grid-cols-2' : 'xl:grid-cols-3'}`}>
+    <div className={`grid grid-cols-2 gap-2 md:grid-cols-3 ${admin ? 'xl:grid-cols-3' : 'xl:grid-cols-4 2xl:grid-cols-5'}`}>
       {panels.map((panel, index) => {
         const styles = colorStyles[panel.color];
         const Icon = panel.icon;
@@ -537,10 +537,10 @@ function PanelGrid({
             <LMSPanelArt
               id={panel.id}
               color={styles.art}
-              className="relative mx-3 mt-3 h-24 rounded-2xl border border-white/40 bg-white/70 p-2 shadow-sm backdrop-blur dark:border-white/5 dark:bg-dark-900/40"
+              className="hidden"
             />
 
-            <div className="relative flex flex-1 flex-col p-4 pt-3">
+            <div className="relative flex flex-1 flex-col p-3">
               <div className="mb-2 flex items-center gap-2.5">
                 <div
                   className={`flex h-9 w-9 items-center justify-center rounded-xl ring-1 ring-white/40 ${styles.bg}`}
@@ -564,7 +564,7 @@ function PanelGrid({
                   </p>
                 </div>
               </div>
-              <p className="text-[12px] leading-relaxed text-gray-600 dark:text-gray-400">
+              <p className="line-clamp-2 text-[11px] leading-snug text-gray-600 dark:text-gray-400">
                 {panel.description}
               </p>
               {metric && <p className={`mt-2 text-xs font-semibold ${styles.icon}`}>{metric}</p>}

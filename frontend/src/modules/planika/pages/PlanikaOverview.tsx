@@ -60,7 +60,7 @@ export default function PlanikaOverview() {
         </Link>
       </div>
 
-      <div className="grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-3">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
         {PLANIKA_SUBMODULES.map((submodule, index) => {
           const styles = colorStyles[submodule.color] ?? colorStyles.orange;
 
@@ -81,15 +81,15 @@ export default function PlanikaOverview() {
                   className="mx-4 mt-4"
                 />
 
-                <div className="flex flex-1 flex-col p-5 pt-4">
-                  <div className="mb-2 flex items-center gap-3">
+                <div className="flex flex-1 flex-col p-3.5 pt-3">
+                  <div className="mb-1.5 flex items-center gap-2.5">
                     <div
-                      className={`flex h-10 w-10 items-center justify-center rounded-xl ${styles.bg}`}
+                      className={`flex h-8 w-8 items-center justify-center rounded-lg ${styles.bg}`}
                     >
-                      <submodule.icon className={styles.icon} size={20} />
+                      <submodule.icon className={styles.icon} size={16} />
                     </div>
                     <div>
-                      <h3 className="text-lg font-semibold text-gray-900 dark:text-white">
+                      <h3 className="text-base font-semibold text-gray-900 dark:text-white">
                         {t(submodule.nameKey)}
                       </h3>
                       <p className="text-xs uppercase tracking-wide text-gray-500 dark:text-gray-400">
@@ -97,7 +97,7 @@ export default function PlanikaOverview() {
                       </p>
                     </div>
                   </div>
-                  <p className="text-sm leading-relaxed text-gray-600 dark:text-gray-400">
+                  <p className="line-clamp-2 text-xs leading-snug text-gray-600 dark:text-gray-400">
                     {t(submodule.descriptionKey)}
                   </p>
                   <p className="mt-4 text-xs font-medium text-primary-600 opacity-0 transition-opacity group-hover:opacity-100 dark:text-primary-400">

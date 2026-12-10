@@ -68,7 +68,7 @@ export default function LMSLandingPage() {
         </p>
       </div>
 
-      <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
+      <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
         {panels.map((panel, index) => {
           const styles = colorStyles[panel.color];
           const Icon = panel.icon;
@@ -86,25 +86,25 @@ export default function LMSLandingPage() {
               <div className={`absolute inset-0 bg-gradient-to-br ${styles.gradient} opacity-70`} />
               <LMSPanelAnimation
                 variant={panel.id}
-                className="relative mx-5 mt-5 h-44 rounded-3xl border border-white/40 bg-white/70 p-4 shadow-sm backdrop-blur dark:border-white/5 dark:bg-dark-900/40"
+                className="relative mx-3 mt-3 h-20 rounded-2xl border border-white/40 bg-white/70 p-2 shadow-sm backdrop-blur dark:border-white/5 dark:bg-dark-900/40"
               />
 
-              <div className="relative flex flex-1 flex-col p-6 pt-5">
-                <div className="mb-3 flex items-center gap-3">
-                  <div className={`flex h-11 w-11 items-center justify-center rounded-2xl ${styles.bg}`}>
-                    <Icon className={styles.icon} size={22} />
+              <div className="relative flex flex-1 flex-col p-3.5 pt-3">
+                <div className="mb-2 flex items-center gap-2.5">
+                  <div className={`flex h-8 w-8 items-center justify-center rounded-lg ${styles.bg}`}>
+                    <Icon className={styles.icon} size={16} />
                   </div>
                   <div>
-                    <h3 className="text-xl font-semibold text-gray-900 dark:text-white">{panel.title}</h3>
+                    <h3 className="text-base font-semibold text-gray-900 dark:text-white">{panel.title}</h3>
                     <p className="text-xs uppercase tracking-wide text-gray-500 dark:text-gray-400">
                       {panel.subtitle}
                     </p>
                   </div>
                 </div>
-                <p className="text-sm leading-relaxed text-gray-600 dark:text-gray-400">
+                <p className="line-clamp-2 text-xs leading-snug text-gray-600 dark:text-gray-400">
                   {panel.description}
                 </p>
-                <div className="mt-5 inline-flex items-center gap-2 text-sm font-medium text-primary-600 transition-transform group-hover:translate-x-1 dark:text-primary-400">
+                <div className="mt-2.5 inline-flex items-center gap-1.5 text-xs font-medium text-primary-600 transition-transform group-hover:translate-x-1 dark:text-primary-400">
                   {panel.action}
                   <FiArrowRight size={16} />
                 </div>

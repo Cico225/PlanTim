@@ -281,7 +281,7 @@ export default function PlanikaSubmoduleAnimation({
           transition={{ duration: 3, repeat: Infinity }}
         />
       </div>
-      <div className="relative flex h-28 items-center justify-center px-4 py-3 sm:h-32">
+      <div className="relative flex h-16 items-center justify-center px-3 py-2">
         <Animation colors={colors} />
       </div>
     </div>
