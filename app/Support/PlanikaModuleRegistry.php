@@ -301,6 +301,18 @@ class PlanikaModuleRegistry
                 'is_plugin' => true,
                 'sort_order' => 144,
             ],
+            [
+                'name' => 'planika.orgsema',
+                'parent_name' => 'planika',
+                'display_name' => 'Organizaciona šema',
+                'description' => 'Poslovi i aktivnosti radnika po odjelima, sa zaključavanjem i idealnom šemom',
+                'icon' => 'FiGrid',
+                'route' => '/planika/orgsema',
+                'available_permissions' => ['scheme_review'],
+                'is_active' => true,
+                'is_plugin' => true,
+                'sort_order' => 146,
+            ],
         ];
     }
 

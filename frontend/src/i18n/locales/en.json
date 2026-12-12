@@ -341,7 +341,8 @@
     "retail": "Retail",
     "marketing": "Marketing",
     "hr": "Human Resources",
-    "club": "Planika Club"
+    "club": "Planika Club",
+    "orgsema": "Organizaciona šema"
   },
   "planikaDescriptions": {
     "sales": "Advanced commercial operations for wholesale and B2B prodaju.",
@@ -349,7 +350,8 @@
     "retail": "Kontrola maloprodajnih lokacija, POS uređaja i lager stanja.",
     "marketing": "Planiranje kampanja, audience segmentacija i reporting.",
     "hr": "Kompletan HR ciklus – regrutacija, smjene i evaluacije.",
-    "club": "Planika Club lojalnost, nagrade i behavior analitika."
+    "club": "Planika Club lojalnost, nagrade i behavior analitika.",
+    "orgsema": "Poslovi i aktivnosti radnika: odjel, radno mjesto, način rada i učestalost."
   },
   "planikaActions": {
     "leadManagement": "Lead & upit pipeline",

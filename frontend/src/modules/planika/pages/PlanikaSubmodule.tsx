@@ -3,9 +3,11 @@ import { useParams, Link, Navigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { PLANIKA_SUBMODULES } from '../constants';
 import PlanikaSubmoduleAnimation from '../components/PlanikaSubmoduleAnimation';
+import ModuleAccessGuard from '@/components/ModuleAccessGuard';
 import MaloprodajaOverview from '../maloprodaja/pages/MaloprodajaOverview';
 import FinanceLandingPage from '../finance/FinanceLandingPage';
 import HRLandingPage from '../hr/HRLandingPage';
+import OrgSchemePage from '../orgsema/OrgSchemePage';
 
 export default function PlanikaSubmodule() {
   const { submoduleId } = useParams<{ submoduleId: string }>();
@@ -33,6 +35,14 @@ export default function PlanikaSubmodule() {
   // Finansije — hub sa panelima
   if (submoduleId === 'finance') {
     return <FinanceLandingPage />;
+  }
+
+  if (submoduleId === 'orgsema') {
+    return (
+      <ModuleAccessGuard moduleName="planika.orgsema" fallbackTo="/planika">
+        <OrgSchemePage />
+      </ModuleAccessGuard>
+    );
   }
 
   const heroStyles: Record<string, { accent: string; gradient: string }> = {

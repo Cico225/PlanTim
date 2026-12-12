@@ -7,9 +7,10 @@ import {
   FiVolume2,
   FiUsers,
   FiStar,
+  FiGrid,
 } from 'react-icons/fi';
 
-export type PlanikaSubmoduleId = 'sales' | 'finance' | 'retail' | 'marketing' | 'hr' | 'club';
+export type PlanikaSubmoduleId = 'sales' | 'finance' | 'retail' | 'marketing' | 'hr' | 'club' | 'orgsema';
 
 export interface PlanikaSubmoduleDefinition {
   id: PlanikaSubmoduleId;
@@ -75,6 +76,15 @@ export const PLANIKA_SUBMODULES: PlanikaSubmoduleDefinition[] = [
     icon: FiStar,
     color: 'yellow',
     actions: ['loyaltyCampaigns', 'rewards', 'clubAnalytics'],
+  },
+  {
+    id: 'orgsema',
+    nameKey: 'planika.orgsema',
+    descriptionKey: 'planikaDescriptions.orgsema',
+    route: '/planika/orgsema',
+    icon: FiGrid,
+    color: 'indigo',
+    actions: [],
   },
 ];
 

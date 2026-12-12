@@ -1,8 +1,9 @@
 {
-    "version": "1.2.47",
-    "version_name": "Release 2026-12-10",
-    "release_notes": "Novi dizajn modula HR",
+    "version": "1.2.48",
+    "version_name": "Release 2026-12-12",
+    "release_notes": "organizaciona sema",
     "changelog": [
+        "organizaciona sema",
         "Novi dizajn modula HR",
         "Nova verzija politike privatnosti",
         "Pravila korištenja i politika privatnosti po zakonu BiH",
@@ -21,7 +22,6 @@
         "DOrada modula maloprodaja",
         "Dorada modula maloprodaja",
         "DOrada modula Rezervacije",
-        "Offboarding",
-        "Korekcije zaposleni"
+        "Offboarding"
     ]
 }

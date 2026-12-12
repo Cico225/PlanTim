@@ -56,6 +56,7 @@ const PERMISSION_LABELS: Record<string, string> = {
   view_own: 'Vidi samo svoju prodavnicu',
   review: 'Odluka direkcije (odobri / odbij)',
   view_all: 'Vidi sve prodavnice',
+  scheme_review: 'Pregled svih šema, poređenje, premještanje i otključavanje',
   manage: 'Administracija',
   import: 'Uvoz Excel',
   view: 'Pregled',

@@ -15,6 +15,7 @@ const colorMap: Record<string, { primary: string; secondary: string; glow: strin
   purple: { primary: '#9333ea', secondary: '#c084fc', glow: 'rgba(147, 51, 234, 0.25)' },
   green: { primary: '#16a34a', secondary: '#4ade80', glow: 'rgba(22, 163, 74, 0.25)' },
   yellow: { primary: '#ca8a04', secondary: '#facc15', glow: 'rgba(202, 138, 4, 0.25)' },
+  indigo: { primary: '#4f46e5', secondary: '#a5b4fc', glow: 'rgba(79, 70, 229, 0.25)' },
 };
 
 function SalesAnimation({ colors }: { colors: (typeof colorMap)[string] }) {
@@ -248,6 +249,44 @@ function ClubAnimation({ colors }: { colors: (typeof colorMap)[string] }) {
   );
 }
 
+function OrgSemaAnimation({ colors }: { colors: (typeof colorMap)[string] }) {
+  const nodes = [
+    { x: 28, y: 40 },
+    { x: 80, y: 22 },
+    { x: 80, y: 58 },
+    { x: 132, y: 22 },
+    { x: 132, y: 58 },
+  ];
+  return (
+    <svg viewBox="0 0 160 80" className="h-full w-full" aria-hidden>
+      <motion.path
+        d="M40 40 H68 M80 28 V52 M92 22 H120 M92 58 H120"
+        stroke={colors.secondary}
+        strokeWidth="2"
+        fill="none"
+        strokeLinecap="round"
+        initial={{ pathLength: 0 }}
+        animate={{ pathLength: 1 }}
+        transition={{ duration: 1.4, repeat: Infinity, repeatType: 'reverse', ease: 'easeInOut' }}
+      />
+      {nodes.map((node, index) => (
+        <motion.rect
+          key={`${node.x}-${node.y}`}
+          x={node.x - 12}
+          y={node.y - 8}
+          width={index === 0 ? 28 : 24}
+          height="16"
+          rx="5"
+          fill={colors.primary}
+          opacity={index === 0 ? 1 : 0.8}
+          animate={{ y: [0, index % 2 ? -2 : 2, 0] }}
+          transition={{ duration: 2.2, delay: index * 0.15, repeat: Infinity, ease: 'easeInOut' }}
+        />
+      ))}
+    </svg>
+  );
+}
+
 const animations: Record<
   PlanikaSubmoduleId,
   ComponentType<{ colors: (typeof colorMap)[string] }>
@@ -258,6 +297,7 @@ const animations: Record<
   marketing: MarketingAnimation,
   hr: HrAnimation,
   club: ClubAnimation,
+  orgsema: OrgSemaAnimation,
 };
 
 export default function PlanikaSubmoduleAnimation({

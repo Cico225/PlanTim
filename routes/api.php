@@ -34,6 +34,7 @@ use App\Http\Controllers\Api\RetailComplaintsController;
 use App\Http\Controllers\Api\RetailPayrollController;
 use App\Http\Controllers\Api\RetailSalesResultsController;
 use App\Http\Controllers\Api\MeetingRoomController;
+use App\Http\Controllers\Api\OrgSchemeController;
 
 /*
 |--------------------------------------------------------------------------
@@ -923,6 +924,30 @@ Route::middleware(['auth:sanctum', 'check.active.api'])->group(function () {
         Route::get('/ai/stats', [AIController::class, 'getAIStats']);
         Route::get('/ai/chat-logs', [AIController::class, 'getAIChatLogs']);
         Route::post('/ai/test-connection', [AIController::class, 'testAIConnection']);
+    });
+
+    Route::prefix('planika/org-sema')->group(function () {
+        Route::get('/departments', [OrgSchemeController::class, 'departments']);
+        Route::get('/me', [OrgSchemeController::class, 'me']);
+        Route::put('/me', [OrgSchemeController::class, 'updateMe']);
+        Route::post('/me/lock', [OrgSchemeController::class, 'lock']);
+        Route::post('/me/unlock-request', [OrgSchemeController::class, 'requestUnlock']);
+        Route::post('/jobs', [OrgSchemeController::class, 'storeJob']);
+        Route::put('/jobs/{id}', [OrgSchemeController::class, 'updateJob']);
+        Route::delete('/jobs/{id}', [OrgSchemeController::class, 'destroyJob']);
+        Route::post('/jobs/{id}/activities', [OrgSchemeController::class, 'storeActivity']);
+        Route::put('/activities/{id}', [OrgSchemeController::class, 'updateActivity']);
+        Route::delete('/activities/{id}', [OrgSchemeController::class, 'destroyActivity']);
+        Route::post('/jobs/{id}/move', [OrgSchemeController::class, 'moveJob']);
+        Route::post('/jobs/{id}/copy-to-ideal', [OrgSchemeController::class, 'copyToIdeal']);
+        Route::get('/people', [OrgSchemeController::class, 'people']);
+        Route::get('/review', [OrgSchemeController::class, 'review']);
+        Route::get('/review/{userId}', [OrgSchemeController::class, 'showWorker']);
+        Route::put('/review/{userId}', [OrgSchemeController::class, 'updateWorker']);
+        Route::post('/review/{userId}/unlock', [OrgSchemeController::class, 'unlock']);
+        Route::get('/compare', [OrgSchemeController::class, 'compare']);
+        Route::get('/ideal', [OrgSchemeController::class, 'ideal']);
+        Route::post('/ideal/jobs', [OrgSchemeController::class, 'storeIdealJob']);
     });
 });
 

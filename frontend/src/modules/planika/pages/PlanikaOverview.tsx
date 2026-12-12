@@ -38,6 +38,11 @@ export default function PlanikaOverview() {
       icon: 'text-yellow-600 dark:text-yellow-400',
       ring: 'group-hover:ring-yellow-200 dark:group-hover:ring-yellow-900/50',
     },
+    indigo: {
+      bg: 'bg-indigo-500/10',
+      icon: 'text-indigo-600 dark:text-indigo-400',
+      ring: 'group-hover:ring-indigo-200 dark:group-hover:ring-indigo-900/50',
+    },
   };
 
   return (
