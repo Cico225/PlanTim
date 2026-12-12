@@ -92,21 +92,14 @@ export default function OrgSchemePage() {
   const moveWorkers = people.map((person) => ({ user_id: person.id, user_name: person.name }));
 
   return (
-    <div className="relative space-y-6">
-      <div className="pointer-events-none absolute -left-10 -top-8 h-40 w-40 rounded-full bg-indigo-400/20 blur-3xl" />
-      <div className="pointer-events-none absolute right-0 top-10 h-32 w-32 rounded-full bg-sky-400/20 blur-3xl" />
-
-      <header className="relative overflow-hidden rounded-3xl border border-indigo-100 bg-gradient-to-br from-indigo-600 via-indigo-500 to-sky-500 p-6 text-white shadow-lg">
-        <motion.div
-          className="absolute -right-6 -top-8 h-28 w-28 rounded-full bg-white/15"
-          animate={{ scale: [1, 1.15, 1], y: [0, 6, 0] }}
-          transition={{ duration: 5, repeat: Infinity, ease: 'easeInOut' }}
-        />
-        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-indigo-100">Planika</p>
-        <h1 className="mt-1 text-3xl font-bold">Organizaciona šema</h1>
-        <p className="mt-2 max-w-2xl text-sm text-indigo-50">
-          Izaberite odjel, upišite radno mjesto i složite poslove sa fazama. Svaki posao može biti elektronski, papirni ili kombinovani.
-        </p>
+    <div className="flex h-[calc(100dvh-7.5rem)] flex-col gap-2 overflow-hidden">
+      <header className="flex items-center justify-between gap-3">
+        <div className="min-w-0">
+          <h1 className="truncate text-xl font-bold text-gray-900 dark:text-white">Organizaciona šema</h1>
+          <p className="truncate text-xs text-gray-500 dark:text-gray-400">
+            Odjel, radno mjesto, poslovi i faze na jednom ekranu. Izvještaj je desno, prije zaključavanja.
+          </p>
+        </div>
       </header>
 
       {canReview && (
@@ -154,7 +147,7 @@ export default function OrgSchemePage() {
       )}
 
       {tab === 'all' && canReview && (
-        <section className="space-y-4">
+        <section className="flex min-h-0 flex-1 flex-col gap-2 overflow-hidden">
           {selectedUserId === null ? (
             <>
               <div className="relative">
@@ -172,7 +165,7 @@ export default function OrgSchemePage() {
                   Niko još nije sačuvao šemu. Radnik se pojavljuje ovdje kad izabere odjel i radno mjesto.
                 </p>
               )}
-              <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+              <div className="grid min-h-0 flex-1 content-start gap-2 overflow-y-auto md:grid-cols-2 xl:grid-cols-3">
                 {filteredWorkers.map((worker, index) => (
                   <motion.button
                     key={worker.id}
@@ -198,7 +191,7 @@ export default function OrgSchemePage() {
               </div>
             </>
           ) : (
-            <div className="space-y-4">
+            <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-hidden">
               <button type="button" onClick={() => setSelectedUserId(null)} className="text-sm font-medium text-indigo-700 dark:text-indigo-300">
                 ← Svi radnici
               </button>
@@ -219,7 +212,7 @@ export default function OrgSchemePage() {
       )}
 
       {tab === 'compare' && canReview && (
-        <section className="space-y-4">
+        <section className="flex min-h-0 flex-1 flex-col gap-2 overflow-hidden">
           <div className="grid gap-3 rounded-3xl border border-gray-200 bg-white p-4 dark:border-dark-700 dark:bg-dark-800 md:grid-cols-[1fr_1fr_auto] md:items-end">
             <PersonSelect label="Prvi radnik" value={leftId} people={people} onChange={setLeftId} />
             <PersonSelect label="Drugi radnik" value={rightId} people={people} onChange={setRightId} />
@@ -238,7 +231,7 @@ export default function OrgSchemePage() {
       )}
 
       {tab === 'ideal' && canReview && (
-        <section>
+        <section className="flex min-h-0 flex-1 flex-col overflow-hidden">
           {idealQuery.isLoading && <p className="text-sm text-gray-500">Učitavanje idealne šeme…</p>}
           {idealQuery.data?.data && (
             <SchemeEditor
@@ -288,7 +281,7 @@ function CompareColumns({ left, right }: { left: OrgProfile; right: OrgProfile }
   const rightTitles = new Set(right.jobs.map((job) => job.title.trim().toLocaleLowerCase('bs')));
   const leftTitles = new Set(left.jobs.map((job) => job.title.trim().toLocaleLowerCase('bs')));
   return (
-    <div className="grid gap-4 lg:grid-cols-2">
+    <div className="grid min-h-0 flex-1 gap-2 overflow-hidden lg:grid-cols-2">
       <CompareColumn profile={left} shared={rightTitles} />
       <CompareColumn profile={right} shared={leftTitles} />
     </div>
@@ -300,7 +293,7 @@ function CompareColumn({ profile, shared }: { profile: OrgProfile; shared: Set<s
     <motion.div
       initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
-      className="rounded-3xl border border-gray-200 bg-white p-4 dark:border-dark-700 dark:bg-dark-800"
+      className="min-h-0 overflow-y-auto rounded-xl border border-gray-200 bg-white p-3 dark:border-dark-700 dark:bg-dark-800"
     >
       <h2 className="text-lg font-semibold text-gray-900 dark:text-white">{profile.user_name || 'Radnik'}</h2>
       <p className="text-sm text-gray-500">
