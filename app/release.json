@@ -1,8 +1,9 @@
 {
-    "version": "1.2.50",
+    "version": "1.2.51",
     "version_name": "Release 2026-12-12",
-    "release_notes": "Organizaciona šema 3",
+    "release_notes": "organizaciona šema 4",
     "changelog": [
+        "organizaciona šema 4",
         "Organizaciona šema 3",
         "organizaciona šema 2",
         "organizaciona sema",
@@ -21,7 +22,6 @@
         "Dorada modula ostvareni rezultati",
         "Dorada modula ZAbrane",
         "dorada modula LMS",
-        "DOrada modula maloprodaja",
-        "Dorada modula maloprodaja"
+        "DOrada modula maloprodaja"
     ]
 }

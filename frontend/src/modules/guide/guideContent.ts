@@ -141,6 +141,19 @@ export const GUIDE_SECTIONS: GuideSection[] = [
     ],
   },
   {
+    id: 'orgsema',
+    category: 'planika',
+    title: 'Organizaciona šema',
+    route: '/planika/orgsema',
+    overview: 'Radnik bira odjel, upisuje radno mjesto i slaže poslove sa opisom i fazama. Grafičko uputstvo je prva kartica u modulu.',
+    steps: [
+      { title: 'Odjel i mjesto', body: 'Izaberite odjel iz liste i upišite radno mjesto, pa sačuvajte.' },
+      { title: 'Posao', body: 'Dodajte naziv, opis, način (elektronski, papirno ili kombinovano) i učestalost.' },
+      { title: 'Faze', body: 'Ispod posla dodajte numerisane faze. Svaka ima svoj opis i učestalost.' },
+      { title: 'Pregled i zaključavanje', body: 'Na kartici Pregled poslova provjerite šemu, pa je zaključajte.' },
+    ],
+  },
+  {
     id: 'hr',
     category: 'planika',
     title: 'HR — osnovno',

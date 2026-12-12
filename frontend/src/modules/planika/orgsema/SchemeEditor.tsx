@@ -2,6 +2,7 @@ import { useMemo, useState, type ReactNode } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import toast from 'react-hot-toast';
 import {
+  BookOpen,
   ClipboardList,
   FileText,
   Layers,
@@ -13,6 +14,7 @@ import {
   Trash2,
   Unlock,
 } from 'lucide-react';
+import OrgSchemeGuide from './OrgSchemeGuide';
 import { orgSchemeService } from './orgSchemeService';
 import {
   EXECUTION_MODES,
@@ -58,7 +60,7 @@ export default function SchemeEditor({
 }: SchemeEditorProps) {
   const editable = mode === 'ideal' || mode === 'review' || !profile.is_locked;
   const identityReady = mode === 'ideal' || Boolean(profile.department_id && profile.job_title);
-  const [view, setView] = useState<'entry' | 'preview'>('entry');
+  const [view, setView] = useState<'entry' | 'preview' | 'guide'>('guide');
   const [departmentId, setDepartmentId] = useState<number | ''>(profile.department_id ?? '');
   const [jobTitle, setJobTitle] = useState(profile.job_title ?? '');
   const [busy, setBusy] = useState(false);
@@ -149,7 +151,14 @@ export default function SchemeEditor({
         </div>
       )}
 
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid gap-3 sm:grid-cols-3">
+        <ViewCard
+          active={view === 'guide'}
+          icon={BookOpen}
+          title="Uputstvo"
+          text="Grafički koraci za popunjavanje"
+          onClick={() => setView('guide')}
+        />
         <ViewCard
           active={view === 'entry'}
           icon={Layers}
@@ -165,6 +174,8 @@ export default function SchemeEditor({
           onClick={() => setView('preview')}
         />
       </div>
+
+      {view === 'guide' && <OrgSchemeGuide />}
 
       {view === 'entry' && (
         <div className="space-y-4">
